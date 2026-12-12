@@ -1,0 +1,3 @@
+#!/bin/sh
+# AdventEngine commit-msg hook. The logic lives in the CLI: tools/advent/commands/hook.py
+exec "$(git rev-parse --show-toplevel)/advent" hook commit-msg "$@"
