@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from advent import host, presets, proc, ui
+from advent import presets, proc, ui
 from advent.cli import add_command
 
 
@@ -28,8 +28,7 @@ def run(args) -> int:
 	if args.docs:
 		_remove(presets.DOCS_DIR)
 		return 0
-	preset = presets.preset_name(host.current_platform(), args.config, args.compiler)
-	_remove(presets.build_dir(preset))
+	_remove(presets.build_dir(presets.preset_from_args(args)))
 	return 0
 
 
@@ -46,6 +45,7 @@ def register(subparsers, common) -> None:
 	)
 	parser.add_argument("-c", "--config", choices=presets.CONFIGS, default="debug", help="конфігурація (debug)")
 	parser.add_argument("--compiler", choices=presets.COMPILERS, help="компілятор (за замовчуванням — типовий для ОС)")
+	parser.add_argument("--sanitize", action="store_true", help="збірку з санітайзерами (<ОС>-asan)")
 	parser.add_argument("--docs", action="store_true", help="видалити лише документацію (build/docs)")
 	parser.add_argument("--all", action="store_true", help="видалити всю папку build/")
 	parser.set_defaults(func=run)

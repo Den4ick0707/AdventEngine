@@ -72,8 +72,6 @@ _INSTALL: Dict[str, Dict[str, Optional[str]]] = {
 	        "macos": "brew install graphviz", "windows": "winget install Graphviz.Graphviz"},
 	"vulkaninfo": {"arch": "sudo pacman -S vulkan-tools", "debian": "sudo apt install vulkan-tools", "fedora": "sudo dnf install vulkan-tools",
 	               "macos": "brew install molten-vk vulkan-tools", "windows": "Vulkan SDK: https://vulkan.lunarg.com/"},
-	"docker": {"arch": "sudo pacman -S docker", "debian": "sudo apt install docker.io", "fedora": "sudo dnf install docker",
-	           "macos": "brew install --cask docker", "windows": "winget install Docker.DockerDesktop"},
 	"gh": {"arch": "sudo pacman -S github-cli", "debian": "sudo apt install gh", "fedora": "sudo dnf install gh",
 	       "macos": "brew install gh", "windows": "winget install GitHub.cli"},
 	"uv": {"arch": "sudo pacman -S uv", "debian": "curl -LsSf https://astral.sh/uv/install.sh | sh", "fedora": "sudo dnf install uv",
