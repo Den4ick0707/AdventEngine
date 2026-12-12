@@ -34,7 +34,10 @@ EPILOG = """\
 приклади:
   ./advent setup                    налаштувати щойно склонований репозиторій
   ./advent doctor                   перевірити інструменти
-  ./advent build docs               зібрати документацію
+  ./advent build                    зібрати рушій (debug)
+  ./advent run                      зібрати й запустити sandbox
+  ./advent test                     тести
+  ./advent build docs --open        документація
   ./advent new class renderer/VulkanDevice
   ./advent <команда> --help         довідка по команді"""
 
@@ -52,7 +55,7 @@ def _common_options() -> argparse.ArgumentParser:
 
 
 def build_parser() -> argparse.ArgumentParser:
-	from advent.commands import build, clean, docs, doctor, format, hook, ide, new, setup
+	from advent.commands import build, clean, docs, doctor, format, hook, ide, lint, new, run, setup, shaders, test
 
 	common = _common_options()
 	parser = argparse.ArgumentParser(
@@ -64,14 +67,20 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	subparsers = parser.add_subparsers(title="команди", metavar="<команда>")
 
-	for module in (setup, doctor, build, docs, format, clean, new, ide, hook):
+	for module in (setup, doctor, build, run, test, lint, shaders, format, docs, new, ide, clean, hook):
 		module.register(subparsers, common)
 	return parser
 
 
 def main(argv: List[str]) -> int:
 	parser = build_parser()
+	# Everything after the first "--" goes to the launched program untouched (./advent run -- --flag).
+	passthrough: List[str] = []
+	if "--" in argv:
+		split = argv.index("--")
+		argv, passthrough = argv[:split], argv[split + 1 :]
 	args = parser.parse_args(argv)
+	args.passthrough = passthrough
 
 	proc.dry_run = getattr(args, "dry_run", False)
 	proc.verbose = getattr(args, "verbose", False)

@@ -31,7 +31,6 @@ TOOLS: List[Tool] = [
 	Tool("doxygen", "документація", False, (1, 10)),
 	Tool("dot", "діаграми в документації", False, version_args=("-V",)),
 	Tool("vulkaninfo", "діагностика Vulkan", False, version_args=("--summary",)),
-	Tool("docker", "збірка Linux-версії на інших ОС", False),
 	Tool("gh", "CI з командного рядка", False),
 ]
 

@@ -12,7 +12,8 @@ from advent.cli import add_command
 MAX_FILE_BYTES = 5 * 1024 * 1024
 COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
 _SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
-_GIT_GENERATED = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ")
+# Messages that git itself (merge, revert, rebase --autosquash, subtree --squash) generates.
+_GIT_GENERATED = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ", "Squashed '")
 
 
 def _git(*args: str) -> str:
