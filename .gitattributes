@@ -47,8 +47,9 @@
 *.blend binary
 *.ico   binary
 
-# Vendored third-party code: collapse in GitHub diffs and exclude from language stats.
-vendor/** linguist-vendored
+# Vendored third-party code: stored byte-for-byte as upstream has it (no line-ending conversion,
+# otherwise `git subtree pull` conflicts), collapsed in GitHub diffs, excluded from language stats.
+vendor/** -text -eol linguist-vendored
 
 # ---------- Git LFS ----------
 # Binary assets are stored in Git LFS (docs/decisions/0007-git-lfs.md).
