@@ -25,10 +25,13 @@ Checks: >
   -modernize-use-trailing-return-type,
   performance-*,
   portability-*,
+  -portability-avoid-pragma-once,
   readability-*,
   -readability-identifier-length,
   -readability-magic-numbers,
-  -readability-uppercase-literal-suffix
+  -readability-uppercase-literal-suffix,
+  -readability-use-concise-preprocessor-directives,
+  -readability-trailing-comma
 
 # Only our own code is analyzed; vendor/ is excluded.
 HeaderFilterRegex: '.*/(engine|apps|tests)/.*'
