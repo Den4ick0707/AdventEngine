@@ -1,0 +1,40 @@
+# Документація AdventEngine
+
+Тут зібрано правила команди, рішення та довідка по рушію.
+Ці сторінки також входять до HTML-документації, яку генерує Doxygen (разом зі списком класів і файлів).
+
+**Новий учасник?** Почни з [Tooling.md](Tooling.md) (налаштування) → [style/](style/README.md) → [GitWorkflow.md](GitWorkflow.md).
+
+## Правила команди
+
+| Документ | Про що |
+|---|---|
+| [style/](style/README.md) | Стиль коду і файлів: [C++](style/Cpp.md), [CMake](style/CMake.md), [шейдери](style/Shaders.md), [тести](style/Tests.md), [ресурси](style/Assets.md) |
+| [GitWorkflow.md](GitWorkflow.md) | Гілки, коміти, pull request-и, issues, шаблони |
+| [Versioning.md](Versioning.md) | SemVer, CHANGELOG, як випустити реліз |
+| [Tooling.md](Tooling.md) | Встановлення інструментів, git-хуки, Neovim і Xcode |
+| [Cli.md](Cli.md) | Команда `./advent`: setup, doctor, format, new, docs, build… |
+| [Documentation.md](Documentation.md) | Як писати документацію і як згенерувати HTML-сайт |
+
+## Рішення
+
+| Документ | Про що |
+|---|---|
+| [decisions/README.md](decisions/README.md) | Журнал архітектурних рішень (ADR): що і **чому** ми обрали |
+
+## Буде додано
+
+| Документ | Про що |
+|---|---|
+| `Building.md` | Збірка на Linux / Windows / macOS, пресети CMake |
+| `Architecture.md` | Модулі рушія та залежності між ними |
+| `Libraries.md` | Сторонні бібліотеки: навіщо і як ними користуватися |
+
+## Правило «одного джерела»
+
+Кожен факт описується **в одному місці**, інші документи на нього посилаються.
+
+- Правила форматування: джерело правди — `.clang-format`, `.clang-tidy`, `.cmake-format.yaml`; `style/` їх пояснює.
+- Версія рушія — `project(VERSION ...)` у `CMakeLists.txt`; історія змін — `CHANGELOG.md`.
+- Версії бібліотек і наші правки в них — `vendor/README.md`.
+- Причини рішень — `decisions/`.
