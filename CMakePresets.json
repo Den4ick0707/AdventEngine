@@ -1,0 +1,405 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "relwithdebinfo",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "asan",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ADVENT_SANITIZERS": "address;undefined"
+      }
+    },
+    {
+      "name": "linux",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++"
+      }
+    },
+    {
+      "name": "linux-clang",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "macos",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
+    },
+    {
+      "name": "windows",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "linux-debug",
+      "displayName": "Linux, GCC, Debug",
+      "inherits": [
+        "base",
+        "linux",
+        "debug"
+      ]
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Linux, GCC, Release",
+      "inherits": [
+        "base",
+        "linux",
+        "release"
+      ]
+    },
+    {
+      "name": "linux-relwithdebinfo",
+      "displayName": "Linux, GCC, RelWithDebInfo",
+      "inherits": [
+        "base",
+        "linux",
+        "relwithdebinfo"
+      ]
+    },
+    {
+      "name": "linux-clang-debug",
+      "displayName": "Linux, Clang, Debug",
+      "inherits": [
+        "base",
+        "linux-clang",
+        "debug"
+      ]
+    },
+    {
+      "name": "linux-clang-release",
+      "displayName": "Linux, Clang, Release",
+      "inherits": [
+        "base",
+        "linux-clang",
+        "release"
+      ]
+    },
+    {
+      "name": "linux-clang-relwithdebinfo",
+      "displayName": "Linux, Clang, RelWithDebInfo",
+      "inherits": [
+        "base",
+        "linux-clang",
+        "relwithdebinfo"
+      ]
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "macOS, Apple Clang, Debug",
+      "inherits": [
+        "base",
+        "macos",
+        "debug"
+      ]
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS, Apple Clang, Release",
+      "inherits": [
+        "base",
+        "macos",
+        "release"
+      ]
+    },
+    {
+      "name": "macos-relwithdebinfo",
+      "displayName": "macOS, Apple Clang, RelWithDebInfo",
+      "inherits": [
+        "base",
+        "macos",
+        "relwithdebinfo"
+      ]
+    },
+    {
+      "name": "windows-debug",
+      "displayName": "Windows, MSVC, Debug",
+      "inherits": [
+        "base",
+        "windows",
+        "debug"
+      ]
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Windows, MSVC, Release",
+      "inherits": [
+        "base",
+        "windows",
+        "release"
+      ]
+    },
+    {
+      "name": "windows-relwithdebinfo",
+      "displayName": "Windows, MSVC, RelWithDebInfo",
+      "inherits": [
+        "base",
+        "windows",
+        "relwithdebinfo"
+      ]
+    },
+    {
+      "name": "linux-asan",
+      "displayName": "Linux, GCC, Debug + ASan/UBSan",
+      "inherits": [
+        "base",
+        "linux",
+        "asan"
+      ]
+    },
+    {
+      "name": "macos-asan",
+      "displayName": "macOS, Apple Clang, Debug + ASan/UBSan",
+      "inherits": [
+        "base",
+        "macos",
+        "asan"
+      ]
+    },
+    {
+      "name": "macos-xcode",
+      "displayName": "macOS, Xcode project",
+      "inherits": [
+        "macos"
+      ],
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "windows-vs",
+      "displayName": "Windows, Visual Studio solution",
+      "inherits": [
+        "windows"
+      ],
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": null,
+        "CMAKE_CXX_COMPILER": null
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release"
+    },
+    {
+      "name": "linux-relwithdebinfo",
+      "configurePreset": "linux-relwithdebinfo"
+    },
+    {
+      "name": "linux-clang-debug",
+      "configurePreset": "linux-clang-debug"
+    },
+    {
+      "name": "linux-clang-release",
+      "configurePreset": "linux-clang-release"
+    },
+    {
+      "name": "linux-clang-relwithdebinfo",
+      "configurePreset": "linux-clang-relwithdebinfo"
+    },
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug"
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release"
+    },
+    {
+      "name": "macos-relwithdebinfo",
+      "configurePreset": "macos-relwithdebinfo"
+    },
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release"
+    },
+    {
+      "name": "windows-relwithdebinfo",
+      "configurePreset": "windows-relwithdebinfo"
+    },
+    {
+      "name": "linux-asan",
+      "configurePreset": "linux-asan"
+    },
+    {
+      "name": "macos-asan",
+      "configurePreset": "macos-asan"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-relwithdebinfo",
+      "configurePreset": "linux-relwithdebinfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-debug",
+      "configurePreset": "linux-clang-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-release",
+      "configurePreset": "linux-clang-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-relwithdebinfo",
+      "configurePreset": "linux-clang-relwithdebinfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-relwithdebinfo",
+      "configurePreset": "macos-relwithdebinfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-relwithdebinfo",
+      "configurePreset": "windows-relwithdebinfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-asan",
+      "configurePreset": "linux-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-asan",
+      "configurePreset": "macos-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
