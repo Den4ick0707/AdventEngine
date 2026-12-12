@@ -1,0 +1,30 @@
+# https://editorconfig.org — basic editor settings, shared by all IDEs.
+# C++ formatting itself is defined in .clang-format.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# YAML forbids tabs; JSON is conventionally indented with spaces.
+[*.{yml,yaml,json}]
+indent_style = space
+indent_size = 2
+
+[.clang-{format,tidy}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+indent_style = space
+indent_size = 2
+# Two trailing spaces are a line break in Markdown.
+trim_trailing_whitespace = false
+
+[{*.bat,*.cmd,*.ps1}]
+end_of_line = crlf

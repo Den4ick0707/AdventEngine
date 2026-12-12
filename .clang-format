@@ -1,0 +1,85 @@
+# AdventEngine code formatting.
+# Human-readable description of these rules: docs/style/Cpp.md
+# Requires clang-format 18+.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+
+# ---------- Indentation ----------
+# One tab per level; tabs for indentation, spaces for alignment.
+UseTab: AlignWithSpaces
+IndentWidth: 4
+TabWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: true
+NamespaceIndentation: None
+IndentPPDirectives: None
+
+# ---------- Line length ----------
+ColumnLimit: 120
+
+# ---------- Braces ----------
+BreakBeforeBraces: Attach
+InsertBraces: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortLambdasOnASingleLine: All
+
+# ---------- Pointers / references ----------
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+
+# ---------- Templates ----------
+BreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: false
+
+# ---------- Namespaces ----------
+FixNamespaceComments: true
+ShortNamespaceLines: 0
+
+# ---------- Blank lines ----------
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+EmptyLineBeforeAccessModifier: LogicalBlock
+EmptyLineAfterAccessModifier: Never
+InsertNewlineAtEOF: true
+
+# ---------- Includes ----------
+# Order: own header -> engine -> vendor libraries -> standard library -> everything else.
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  # Engine headers
+  - Regex: '^["<]advent/'
+    Priority: 1
+  # Vendor libraries
+  - Regex: '^<(GLFW|glm|spdlog|fmt|volk|vulkan|vk_mem_alloc|doctest|stb_)'
+    Priority: 2
+  # Standard library (no extension)
+  - Regex: '^<[a-z_]+>$'
+    Priority: 3
+  # Anything else (system/platform headers)
+  - Regex: '.*'
+    Priority: 4
+
+# ---------- Misc ----------
+AlignAfterOpenBracket: Align
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AllowAllArgumentsOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+BinPackArguments: true
+BinPackParameters: true
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: NextLine
+SpaceBeforeCpp11BracedList: false
+Cpp11BracedListStyle: true
+...

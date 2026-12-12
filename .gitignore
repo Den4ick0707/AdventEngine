@@ -1,68 +1,140 @@
-# Prerequisites
-*.d
+# ==========================================
+#  C++ / Vulkan / CMake — Game Engine
+# ==========================================
 
-# Compiled Object files
-*.slo
-*.lo
+# ---------- Build directories ----------
+build/
+build-*/
+cmake-build-*/
+/out/
+/bin/
+/lib/
+Debug/
+Release/
+RelWithDebInfo/
+MinSizeRel/
+x64/
+x86/
+
+# ---------- CMake ----------
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+Testing/
+_deps/
+CMakeUserPresets.json
+compile_commands.json
+
+# ---------- Compiled objects / binaries ----------
 *.o
 *.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
+*.lo
+*.slo
 *.a
 *.lib
-
-# Executables
+*.la
+*.so
+*.so.*
+*.dylib
+*.dll
 *.exe
 *.out
 *.app
+*.pdb
+*.ilk
+*.exp
+*.idb
+*.gch
+*.pch
+*.d
 
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
+# ---------- Vulkan / shaders ----------
+# Compiled SPIR-V (generated from .vert/.frag/.comp/.glsl/.hlsl during build)
+*.spv
+shaders/compiled/
+# Pipeline cache
+*.pipelinecache
+pipeline_cache.bin
+# RenderDoc captures
+*.rdc
+# Validation layer logs
+vk_layer_*.txt
+vulkan_*.log
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
-# Temporary files
-*.tmp
-*.log
-*.bak
-*.swp
-
-# vcpkg
+# ---------- Package managers ----------
 vcpkg_installed/
+.conan/
+conanbuildinfo.*
+conaninfo.txt
+conan.lock
+graph_info.json
 
-# debug information files
-*.dwo
+# ---------- Visual Studio ----------
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+ipch/
 
-# test output & cache
-Testing/
+# ---------- CLion / JetBrains ----------
+.idea/
+
+# ---------- VS Code ----------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.history/
+
+# ---------- clangd / ccls ----------
 .cache/
+.clangd/
+.ccls-cache/
+
+# ---------- Xcode ----------
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+
+# ---------- Runtime / engine generated ----------
+imgui.ini
+*.log
+logs/
+saves/
+screenshots/
+crash_dumps/
+*.dmp
+# Linux core dumps (only in the repo root, so the engine "core" module is not ignored)
+/core
+core.[0-9]*
+
+# ---------- Python (tools/advent) ----------
+__pycache__/
+*.pyc
+
+# ---------- Obsidian (personal workspace state; shared settings stay tracked) ----------
+**/.obsidian/workspace*.json
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
+
+# ---------- Secrets ----------
+.env
+*.pem
+*.key
