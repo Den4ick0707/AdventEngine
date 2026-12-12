@@ -16,19 +16,20 @@
 | [Cli.md](Cli.md) | Команда `./advent`: setup, doctor, format, new, docs, build… |
 | [Documentation.md](Documentation.md) | Як писати документацію і як згенерувати HTML-сайт |
 
+## Рушій
+
+| Документ | Про що |
+|---|---|
+| [Building.md](Building.md) | Збірка на Linux / macOS / Windows, пресети, опції CMake |
+| [Architecture.md](Architecture.md) | Папки, цілі збірки, модулі рушія |
+| [Libraries.md](Libraries.md) | Сторонні бібліотеки: правила використання в коді |
+| [vendor/README.md](../vendor/README.md) | Версії бібліотек і наші правки в них |
+
 ## Рішення
 
 | Документ | Про що |
 |---|---|
 | [decisions/README.md](decisions/README.md) | Журнал архітектурних рішень (ADR): що і **чому** ми обрали |
-
-## Буде додано
-
-| Документ | Про що |
-|---|---|
-| `Building.md` | Збірка на Linux / Windows / macOS, пресети CMake |
-| `Architecture.md` | Модулі рушія та залежності між ними |
-| `Libraries.md` | Сторонні бібліотеки: навіщо і як ними користуватися |
 
 ## Правило «одного джерела»
 

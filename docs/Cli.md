@@ -24,46 +24,49 @@
 | `new adr "<Назва>"` | Новий запис у журналі рішень з наступним номером | ✅ |
 | `docs` / `build docs` | HTML-документація (`--open` — відкрити, `--serve` — локальний сервер) | ✅ |
 | `clean` | Видалити збірку (`--all` — усю папку `build/`, `--docs` — документацію) | ✅ |
-| `ide nvim` | Посилання на `compile_commands.json` у корені для clangd | ✅ після кроку CMake |
-| `build` | Зібрати рушій | ⏳ крок CMake |
-| `run` | Зібрати й запустити sandbox | ⏳ крок CMake |
-| `test` | Запустити тести | ⏳ крок CMake |
-| `lint` | clang-tidy на змінених файлах | ⏳ крок CMake |
-| `shaders [--watch]` | Скомпілювати шейдери | ⏳ крок CMake |
-| `ide xcode` / `ide vs` | Згенерувати проєкт Xcode / Visual Studio | ⏳ крок CMake |
+| `build` | Зібрати рушій (`-c`, `-t`, `--compiler`, `--sanitize`, `--fresh`) | ✅ |
+| `run [app] [-- аргументи]` | Зібрати й запустити sandbox | ✅ |
+| `test` | Тести (`--filter "*назва*"`, `--gpu`) | ✅ |
+| `lint` | clang-tidy: змінені файли, `--all` — увесь код, `--fix` — виправити | ✅ |
+| `shaders [--watch]` | Скомпілювати шейдери; з `--watch` — при кожній зміні | ✅ |
+| `ide nvim` | Посилання на `compile_commands.json` у корені для clangd | ✅ |
+| `ide xcode` / `ide vs` | Згенерувати й відкрити проєкт Xcode (macOS) / Visual Studio (Windows) | ✅ |
 
 ## Збірка
 
 ```bash
 ./advent build                          # усе, debug, поточна ОС
 ./advent build -c release               # конфігурація: debug | release | relwithdebinfo
-./advent build -t sandbox               # ціль: all | engine | sandbox | tests
+./advent build -t sandbox               # ціль: all | engine | sandbox | tests | shaders
 ./advent build --compiler=clang         # gcc | clang | msvc | appleclang (за замовчуванням — типовий для ОС)
+./advent build --sanitize               # debug з AddressSanitizer + UBSan (Linux, macOS)
+./advent build --fresh                  # переконфігурувати CMake з нуля
 ./advent build docs --open              # документація
 ```
 
 | Параметр | Значення | За замовчуванням |
 |---|---|---|
 | `-c`, `--config` | `debug`, `release`, `relwithdebinfo` (оптимізований код + символи для дебагера) | `debug` |
-| `-t`, `--target` | `all`, `engine`, `sandbox`, `tests` | `all` |
-| `-p`, `--platform` | `linux`, `macos`, `windows` | поточна ОС |
-| `--compiler` | `gcc`, `clang`, `msvc`, `appleclang` | Linux — `gcc`, macOS — `appleclang`, Windows — `msvc` |
+| `-t`, `--target` | `all`, `engine`, `sandbox`, `tests`, `shaders` | `all` |
+| `--compiler` | `gcc`, `clang` (Linux); `appleclang` (macOS); `msvc` (Windows) | типовий для ОС |
+| `--sanitize` | ASan + UBSan, пресет `<ОС>-asan` | вимкнено |
+| `--fresh` | переконфігурувати CMake з нуля | — |
+
+Ті самі `-c`, `--compiler`, `--sanitize`, `--fresh` приймають `run`, `test`, `lint`, `shaders`, `ide`, `clean`.
 
 Обидві форми запису працюють: `--config=release` і `--config release`.
 
 ### Платформи
 
-Зібрати програму під **іншу** ОС (крос-компіляція) з нашим стеком практично неможливо:
-- **macOS** збирається лише на Mac (Apple SDK);
-- **Windows** — лише на Windows (MSVC);
-- **Linux** — на Linux, а з інших ОС — у Docker (з'явиться на кроці CMake).
-
-Перевірка на всіх трьох ОС одночасно — у CI (з'явиться на кроці CI).
+`./advent build` завжди збирає під **поточну** ОС — кожен учасник збирає нативно на своїй машині.
+Крос-компіляції немає: macOS збирається лише на Mac, Windows — лише на Windows. Перевірку на всіх трьох
+ОС і релізні збірки робить CI (з'явиться на кроці CI). Деталі — [Building.md](Building.md).
 
 ### Пресети і папки збірки
 
-`./advent build` — лише зручна обгортка над **CMake Presets**. Логіки збірки в ньому немає: Xcode, CLion,
-CI та `cmake --preset ...` збирають проєкт так само. Назва пресета = папка збірки `build/<пресет>`:
+`./advent build` — лише зручна обгортка над **CMake Presets** (`CMakePresets.json`). Логіки збірки в ньому
+немає: Xcode, CLion, CI та `cmake --preset ...` збирають проєкт так само. Назва пресета = папка збірки
+`build/<пресет>`. Повний список — [Building.md](Building.md#пресети):
 
 | Платформа + компілятор + конфігурація | Пресет |
 |---|---|
@@ -71,6 +74,9 @@ CI та `cmake --preset ...` збирають проєкт так само. На
 | Linux, clang, release | `linux-clang-release` |
 | macOS, Apple Clang, debug | `macos-debug` |
 | Windows, MSVC, relwithdebinfo | `windows-relwithdebinfo` |
+| Linux, ASan + UBSan | `linux-asan` |
+
+`./advent run -- <аргументи>`: усе після `--` передається програмі без змін.
 
 ## Загальні параметри
 
@@ -126,7 +132,7 @@ tools/advent/
 ├── ui.py                 ← кольоровий вивід, повідомлення
 ├── proc.py               ← пошук і запуск інструментів, --dry-run
 ├── host.py               ← визначення ОС, підказки встановлення
-├── presets.py            ← назви пресетів і папок збірки
+├── presets.py            ← вибір пресета, configure / build, середовище MSVC, compile_commands.json
 ├── formatting.py         ← clang-format / cmake-format (спільне для format і хуків)
 ├── commands/             ← одна команда = один файл
 └── templates/            ← шаблони для new

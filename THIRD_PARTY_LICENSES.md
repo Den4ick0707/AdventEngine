@@ -1,0 +1,20 @@
+# Ліцензії сторонніх бібліотек
+
+AdventEngine поширюється за ліцензією MIT ([LICENSE](LICENSE)) і містить код сторонніх бібліотек.
+Їхні ліцензії вимагають зберігати повідомлення про авторські права: при поширенні рушія чи гри
+на ньому разом із програмою треба додавати тексти ліцензій зі списку нижче.
+
+| Бібліотека | Ліцензія | Текст ліцензії | Потрапляє в програму |
+|---|---|---|---|
+| Vulkan-Headers | Apache-2.0 або MIT | [vendor/Vulkan-Headers/LICENSE.md](vendor/Vulkan-Headers/LICENSE.md) | ✅ |
+| volk | MIT | [vendor/volk/LICENSE.md](vendor/volk/LICENSE.md) | ✅ |
+| VulkanMemoryAllocator | MIT | [vendor/VulkanMemoryAllocator/LICENSE.txt](vendor/VulkanMemoryAllocator/LICENSE.txt) | ✅ |
+| GLFW | zlib | [vendor/glfw/LICENSE.md](vendor/glfw/LICENSE.md) | ✅ |
+| GLM | MIT (або Happy Bunny) | [vendor/glm/copying.txt](vendor/glm/copying.txt) | ✅ |
+| spdlog (з fmt) | MIT | [vendor/spdlog/LICENSE](vendor/spdlog/LICENSE) | ✅ |
+| stb_image | MIT або public domain | [vendor/stb/LICENSE](vendor/stb/LICENSE) | ✅ |
+| doctest | MIT | [vendor/doctest/LICENSE.txt](vendor/doctest/LICENSE.txt) | ❌ лише тести |
+| doxygen-awesome-css | MIT | [vendor/doxygen-awesome-css/LICENSE](vendor/doxygen-awesome-css/LICENSE) | ❌ лише документація |
+
+Нова бібліотека → рядок тут і у [vendor/README.md](vendor/README.md).
+Релізні архіви (крок CI) збиратимуть ці тексти в один файл автоматично.
