@@ -1,0 +1,62 @@
+name: 🐞 Баг
+description: Щось працює не так, падає або не збирається
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що сталося
+      description: Опис проблеми.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Як відтворити
+      placeholder: |
+        1. Зібрати пресет linux-debug
+        2. Запустити sandbox
+        3. Змінити розмір вікна
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Що очікувалось
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: ОС
+      multiple: true
+      options:
+        - Linux
+        - Windows
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Середовище
+      description: Компілятор, GPU, драйвер, версія Vulkan, коміт рушія.
+      placeholder: GCC 16.2, RTX 4070, NVIDIA 590.x, Vulkan 1.4, коміт abc1234
+  - type: dropdown
+    id: module
+    attributes:
+      label: Модуль
+      options:
+        - core
+        - platform
+        - renderer
+        - збірка / CI
+        - vendor
+        - не знаю
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / помилки валідації / стек викликів
+      description: Вставиться як код.
+      render: text

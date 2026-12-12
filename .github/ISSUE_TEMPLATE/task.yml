@@ -1,0 +1,25 @@
+name: 🛠️ Задача
+description: Технічна робота — рефакторинг, оновлення бібліотеки, налаштування, документація
+title: "chore: "
+labels: ["task"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що зробити
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Критерії готовності
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Нотатки
+      description: Посилання, пов'язані issue, ризики.
