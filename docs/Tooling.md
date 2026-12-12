@@ -95,7 +95,8 @@ CI перевіряє те саме, тож пропущене форматув�
 Усі редактори автоматично отримують базові налаштування (таби, LF, UTF-8) з `.editorconfig`.
 
 Для автодоповнення та переходів по коду clangd потрібен `compile_commands.json`. Його генерує CMake,
-а `./advent ide nvim` кладе посилання на нього в корінь репозиторію (запрацює після кроку збірки).
+а `./advent ide nvim` кладе посилання на нього в корінь репозиторію. Після цього `./advent build` з іншим
+пресетом (наприклад, `--compiler=clang`) сам переводить посилання на нього.
 
 ### Neovim
 
@@ -130,7 +131,7 @@ require("conform").setup({
 
 ### Xcode (macOS)
 
-- **Проєкт Xcode генерує CMake** (`./advent ide xcode` — з'явиться на кроці збірки). Файли `.xcodeproj`
+- **Проєкт Xcode генерує CMake:** `./advent ide xcode` створює і відкриває `build/macos-xcode/AdventEngine.xcodeproj`. Файли `.xcodeproj`
   у git не комітимо — їх завжди можна перегенерувати.
 - **Таби та відступи:** Xcode 16+ читає `.editorconfig` сам. У старших версіях — вручну:
   Settings → Text Editing → Indentation: *Prefer indent using: Tabs*, *Tab width: 4*, *Indent width: 4*.

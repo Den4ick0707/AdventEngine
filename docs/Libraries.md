@@ -1,0 +1,52 @@
+# Сторонні бібліотеки: як ними користуватися
+
+Версії, джерела і наші правки — у [vendor/README.md](../vendor/README.md). Тут — **правила використання**
+бібліотек у коді рушія. Усі вони під'єднані в `cmake/Dependencies.cmake`.
+
+## Vulkan: Vulkan-Headers + volk
+
+- **Функції Vulkan — лише через volk.** `Advent::Engine` визначає `VK_NO_PROTOTYPES`, тож прямі виклики
+  `vkCreateInstance` з системної бібліотеки неможливі — це навмисно.
+- Підключати `<volk.h>`, а не `<vulkan/vulkan.h>`.
+- Порядок: `volkInitialize()` → `vkCreateInstance` → `volkLoadInstance(instance)` → створення пристрою →
+  `volkLoadDevice(device)` (найшвидші виклики для одного пристрою).
+- Версія заголовків і volk — з одного тегу Vulkan SDK; оновлювати лише разом.
+
+## VulkanMemoryAllocator (VMA)
+
+- Уся пам'ять GPU (буфери, зображення) — через VMA, не через `vkAllocateMemory` напряму.
+- Реалізація компілюється **в одному** `.cpp` рушія: `#define VMA_IMPLEMENTATION` перед `#include <vk_mem_alloc.h>`.
+- Оскільки функції Vulkan дає volk: `VMA_STATIC_VULKAN_FUNCTIONS 0`, `VMA_DYNAMIC_VULKAN_FUNCTIONS 1`,
+  а у `VmaAllocatorCreateInfo` передавати `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr`.
+
+## GLFW
+
+- Під'єднаний до рушія як **`PRIVATE`**: типи GLFW (`GLFWwindow*`) не можуть з'являтися в публічних
+  заголовках `engine/include/`. Вікно й ввід рушій описує своїми типами, а GLFW використовується лише
+  всередині модуля `platform`.
+- Vulkan-поверхня — через `glfwCreateWindowSurface`.
+
+## GLM
+
+- `Advent::Engine` визначає `GLM_FORCE_DEPTH_ZERO_TO_ONE` (діапазон глибини Vulkan — [0, 1]) і
+  `GLM_FORCE_RADIANS` (кути — лише в радіанах). Не перевизначати.
+- Структури, що йдуть у шейдери, — з урахуванням вирівнювання `std140`/`std430` ([Shaders.md](style/Shaders.md)).
+
+## spdlog
+
+- У коді рушія логування — через макроси рушія `ADVENT_LOG_*` (з'являться в модулі `core`), а не
+  `spdlog::` напряму: так можна змінити бекенд, рівні й формат в одному місці.
+- Форматування рядків — синтаксис `{}` (fmt, вбудований у spdlog).
+
+## doctest
+
+- Лише в `tests/`. Точка входу — `tests/Main.cpp`; правила — [Tests.md](style/Tests.md).
+
+## stb_image
+
+- Реалізація — в одному `.cpp` модуля ресурсів: `#define STB_IMAGE_IMPLEMENTATION`.
+- Таргет: `stb::image` (лише заголовки).
+
+## doxygen-awesome-css
+
+- Лише тема для HTML-документації (`docs/Doxyfile`), у програму не потрапляє.

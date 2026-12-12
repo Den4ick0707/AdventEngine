@@ -14,7 +14,7 @@ ADR (Architecture Decision Record) — короткий запис про важ
 
 | № | Рішення | Статус |
 |---|---|---|
-| [0001](0001-vendor-sources.md) | Сторонні бібліотеки зберігаються як вихідний код у `vendor/` | Прийнято |
+| [0001](0001-vendor-sources.md) | Сторонні бібліотеки зберігаються як вихідний код у `vendor/` | Прийнято, уточнено [0011](0011-vendor-full-libraries.md) |
 | [0002](0002-cpp23.md) | Стандарт C++23 | Прийнято |
 | [0003](0003-target-platforms.md) | Платформи: Linux, Windows, macOS | Прийнято |
 | [0004](0004-code-style.md) | Стиль коду та мови документації | Прийнято |
@@ -24,3 +24,4 @@ ADR (Architecture Decision Record) — короткий запис про важ
 | [0008](0008-versioning.md) | Версіонування за SemVer і CHANGELOG | Прийнято |
 | [0009](0009-error-handling.md) | Обробка помилок: `std::expected` і assert, без винятків | Прийнято |
 | [0010](0010-cli-in-python.md) | Інструмент `./advent` на Python | Прийнято |
+| [0011](0011-vendor-full-libraries.md) | Бібліотеки у `vendor/` зберігаються цілком, байт у байт | Прийнято |

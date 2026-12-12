@@ -12,4 +12,8 @@
 - Git-хуки: форматування, перевірка повідомлень комітів, блокування великих файлів поза LFS.
 - Командний рядок `./advent` для Linux, macOS і Windows: `setup`, `doctor`, `format`, `new class/module/adr`, `docs`, `clean`, `ide nvim`.
 - Шаблони комітів, pull request-ів та issues.
-- Налаштування Doxygen для HTML-документації.
+- Налаштування Doxygen для HTML-документації з темою doxygen-awesome-css.
+- Сторонні бібліотеки у `vendor/`: Vulkan-Headers і volk (Vulkan SDK 1.4.363), VulkanMemoryAllocator 3.5.0, GLFW 3.5.1, GLM 1.0.3, spdlog 1.17.0, doctest 2.5.3, stb_image 2.34.
+- Каркас збірки CMake: пресети для Linux (GCC, Clang), macOS, Windows; суворі попередження; санітайзери; компіляція шейдерів.
+- Бібліотека `Advent::Engine` з інформацією про версію і збірку, застосунок `sandbox`, юніт-тести.
+- Команди `./advent build`, `run`, `test`, `lint`, `shaders`, `ide xcode` / `vs` / `nvim`.

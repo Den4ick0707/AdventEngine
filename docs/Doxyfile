@@ -20,8 +20,8 @@ CREATE_SUBDIRS         = NO
 INPUT                  = README.md \
                          engine/include \
                          docs \
-                         CHANGELOG.md
-# vendor/README.md is added here together with the vendor/ step.
+                         CHANGELOG.md \
+                         vendor/README.md
 FILE_PATTERNS          = *.hpp *.md
 RECURSIVE              = YES
 EXCLUDE_PATTERNS       = */vendor/*/*
@@ -87,9 +87,9 @@ INLINE_SOURCES         = NO
 REFERENCED_BY_RELATION = NO
 REFERENCES_RELATION    = NO
 
-# doxygen-awesome-css theme (added to vendor/ together with the other libraries):
-# HTML_EXTRA_STYLESHEET  = vendor/doxygen-awesome-css/doxygen-awesome.css \
-#                          vendor/doxygen-awesome-css/doxygen-awesome-sidebar-only.css
+# doxygen-awesome-css theme (vendor/doxygen-awesome-css).
+HTML_EXTRA_STYLESHEET  = vendor/doxygen-awesome-css/doxygen-awesome.css \
+                         vendor/doxygen-awesome-css/doxygen-awesome-sidebar-only.css
 
 GENERATE_LATEX         = NO
 GENERATE_XML           = NO
