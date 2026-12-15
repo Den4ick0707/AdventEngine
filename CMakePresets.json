@@ -210,6 +210,15 @@
       ]
     },
     {
+      "name": "linux-clang-asan",
+      "displayName": "Linux, Clang, Debug + ASan/UBSan",
+      "inherits": [
+        "base",
+        "linux-clang",
+        "asan"
+      ]
+    },
+    {
       "name": "macos-asan",
       "displayName": "macOS, Apple Clang, Debug + ASan/UBSan",
       "inherits": [
@@ -296,6 +305,10 @@
     {
       "name": "linux-asan",
       "configurePreset": "linux-asan"
+    },
+    {
+      "name": "linux-clang-asan",
+      "configurePreset": "linux-clang-asan"
     },
     {
       "name": "macos-asan",
@@ -390,6 +403,13 @@
     {
       "name": "linux-asan",
       "configurePreset": "linux-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-clang-asan",
+      "configurePreset": "linux-clang-asan",
       "output": {
         "outputOnFailure": true
       }

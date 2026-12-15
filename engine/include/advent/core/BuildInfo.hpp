@@ -20,7 +20,7 @@ struct LibraryInfo {
 /// @ingroup Core
 struct BuildInfo {
 	std::string_view version;   ///< Engine version, e.g. "0.1.0".
-	std::string_view gitCommit; ///< Short commit hash at configure time, or "unknown".
+	std::string_view gitCommit; ///< Short commit hash at build time, or "unknown".
 	std::string_view config;    ///< Build configuration: Debug, Release or RelWithDebInfo.
 	std::string_view platform;  ///< Linux, macOS or Windows.
 	std::string compiler;       ///< Compiler name and version.

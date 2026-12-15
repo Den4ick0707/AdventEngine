@@ -23,8 +23,4 @@ inline constexpr Version kEngineVersion{@PROJECT_VERSION_MAJOR@, @PROJECT_VERSIO
 /// @ingroup Core
 inline constexpr std::string_view kEngineVersionString = "@PROJECT_VERSION@";
 
-/// @brief Short git commit hash at configure time, or "unknown".
-/// @ingroup Core
-inline constexpr std::string_view kGitCommit = "@ADVENT_GIT_COMMIT@";
-
 } // namespace advent::core
