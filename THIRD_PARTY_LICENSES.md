@@ -17,4 +17,4 @@ AdventEngine поширюється за ліцензією MIT ([LICENSE](LICEN
 | doxygen-awesome-css | MIT | [vendor/doxygen-awesome-css/LICENSE](vendor/doxygen-awesome-css/LICENSE) | ❌ лише документація |
 
 Нова бібліотека → рядок тут і у [vendor/README.md](vendor/README.md).
-Релізні архіви (крок CI) збиратимуть ці тексти в один файл автоматично.
+Релізні архіви (`.github/workflows/release.yml`) збирають ці тексти в один файл `THIRD_PARTY_LICENSES.txt` автоматично.

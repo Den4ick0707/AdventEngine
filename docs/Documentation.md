@@ -12,12 +12,13 @@
 Потрібні [Doxygen](https://www.doxygen.nl/) 1.10+ і Graphviz (`dot`) для діаграм.
 
 ```bash
-doxygen docs/Doxyfile
+./advent docs               # згенерувати (з версією та Version.hpp)
+./advent docs --strict      # перевірити без попереджень (як у CI)
+./advent docs --serve       # локальний сервер і відкрити в браузері
+cmake --build --preset linux-debug --target docs   # через CMake
 ```
 
-Запускати з кореня репозиторію. Результат — `build/docs/index.html`, відкривається в браузері.
-
-> Пізніше з'являться CMake-таргет `docs` і автоматична публікація на GitHub Pages з CI.
+Результат — `build/docs/index.html`. На кожен push у `dev` або `main` документація автоматично публікується на GitHub Pages (`.github/workflows/docs.yml`).
 
 На сайті є:
 - **пошук** по класах, функціях і файлах;
@@ -58,8 +59,7 @@ class VulkanDevice { ... };
 
 Правила коментарів — у [style/Cpp.md](style/Cpp.md#4-коментарі-та-документація).
 
-Doxygen попереджає про незадокументовані публічні класи та функції. Зараз це лише попередження;
-згодом CI вважатиме їх помилками.
+Doxygen попереджає про незадокументовані публічні класи та функції; у CI запущено `./advent docs --strict`, тому попередження блокують злиття PR.
 
 ## Сторінки в `docs/`
 

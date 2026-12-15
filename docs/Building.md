@@ -6,6 +6,18 @@
 
 Інструменти і їх встановлення — [Tooling.md](Tooling.md).
 
+## Мінімальні версії компіляторів (C++23)
+
+Зафіксовано відповідно до [ADR 0002](decisions/0002-cpp23.md):
+
+| Платформа | Компілятор | Мінімальна версія |
+|---|---|---|
+| Linux | GCC | 14+ |
+| Linux | Clang | 18+ |
+| macOS | Apple Clang (Xcode / CLT) | Xcode 16+ |
+| Windows | MSVC (Visual Studio 2022) | 17.10+ |
+| Усі ОС | CMake | 3.25+ |
+
 ## Швидкий старт
 
 ```bash
@@ -28,6 +40,7 @@
 | `linux-release` / `linux-relwithdebinfo` | Linux | GCC | Release / RelWithDebInfo | `-c release` / `-c relwithdebinfo` |
 | `linux-clang-debug` (і `-release`, `-relwithdebinfo`) | Linux | Clang | … | `--compiler=clang` |
 | `linux-asan` | Linux | GCC | Debug + ASan + UBSan | `--sanitize` |
+| `linux-clang-asan` | Linux | Clang | Debug + ASan + UBSan | `--compiler=clang --sanitize` |
 | `macos-debug` (і `-release`, `-relwithdebinfo`) | macOS | Apple Clang | … | (за замовчуванням) |
 | `macos-asan` | macOS | Apple Clang | Debug + ASan + UBSan | `--sanitize` |
 | `macos-xcode` | macOS | Apple Clang | проєкт Xcode | `./advent ide xcode` |
@@ -53,7 +66,8 @@ cmake --list-presets              # пресети, доступні на цій
 | `advent_engine` (`Advent::Engine`) | `engine` | Бібліотека рушія | `build/<пресет>/lib/` |
 | `advent_sandbox` | `sandbox` | Застосунок для експериментів | `build/<пресет>/bin/advent_sandbox` |
 | `advent_tests` | `tests` | Юніт-тести (doctest) | `build/<пресет>/bin/advent_tests` |
-| `advent_shaders` | `shaders` | GLSL → SPIR-V з `engine_resource/shaders/` | `build/<пресет>/shaders/*.spv` |
+| `advent_shaders` | `shaders` | GLSL → SPIR-V з `engine_resource/shaders/` | `build/<пресет>/shaders/<відносний-шлях>.spv` |
+| `docs` | — (`./advent docs`) | HTML-документація Doxygen | `build/docs/index.html` |
 
 Згенеровані файли (наприклад, `advent/core/Version.hpp` з версією з `CMakeLists.txt`) — у
 `build/<пресет>/generated/`, у git не потрапляють.
@@ -66,6 +80,8 @@ cmake --list-presets              # пресети, доступні на цій
 | `ADVENT_BUILD_TESTS` | `ON` | Збирати тести |
 | `ADVENT_COMPILE_SHADERS` | `ON` | Компілювати шейдери (потрібен `glslc`; якщо його немає — попередження, без помилки) |
 | `ADVENT_WARNINGS_AS_ERRORS` | `OFF` | Попередження в коді рушія — помилки (увімкнено в CI) |
+| `ADVENT_USE_CCACHE` | `ON` (top-level) | Автоматично підключати `ccache` / `sccache`, якщо встановлено |
+| `ADVENT_USE_FAST_LINKER` | `ON` (top-level) | Автоматично використовувати `mold` або `lld` на Linux, якщо доступно |
 | `ADVENT_SANITIZERS` | порожньо | `address;undefined` — санітайзери (пресети `*-asan`) |
 
 Передати опцію: `cmake --preset linux-debug -DADVENT_WARNINGS_AS_ERRORS=ON`.

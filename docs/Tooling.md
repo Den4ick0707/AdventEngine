@@ -25,42 +25,49 @@ cd AdventEngine
 | git + **git-lfs** | Репозиторій, бінарні ресурси | ✅ |
 | **CMake** 3.25+, **Ninja** | Збірка | ✅ |
 | Компілятор C++23 | GCC 14+ / Clang 18+ / MSVC 17.10+ / Xcode 16+ | ✅ |
-| **clang-format** 18+ | Форматування C++ (хук і CI) | ✅ |
+| **clang-format** 23.x | Форматування C++ (хук і CI; однакова версія через `uv`) | ✅ |
 | **cmake-format** (cmakelang) | Форматування CMake (хук і CI) | ✅ |
 | clang-tidy, clangd | Аналіз коду, автодоповнення в редакторі | Рекомендовано |
 | glslc (shaderc) | Компіляція шейдерів | Рекомендовано |
+| ccache, mold (Linux) | Кеш компіляції і швидкий лінкер | Рекомендовано |
 | Doxygen + Graphviz | HTML-документація | За потреби |
 | MoltenVK | Запуск Vulkan на macOS | Лише macOS |
 
-> **Одна мажорна версія clang-format у всіх.** Різні версії можуть форматувати трохи по-різному —
-> тоді хук у одного учасника «переформатовує» код іншого. Мінімум — 18; бажано, щоб версії
-> на всіх машинах і в CI збігалися.
+> **Одна мажорна версія `clang-format` у всіх (23.x).** Різні версії можуть форматувати трохи по-різному —
+> тоді хук у одного учасника «переформатовує» код іншого. Встановлюйте `clang-format` через `uv`
+> (`uv tool install "clang-format==23.*"`): так Linux, macOS, Windows і CI використовують ідентичний бінарник.
+> `./advent` ставить `~/.local/bin` на початок `PATH`, тому зафіксована версія автоматично має пріоритет над системною.
 
 ### Встановлення
 
 **Arch Linux**
 ```bash
-sudo pacman -S python git git-lfs cmake ninja clang shaderc doxygen graphviz uv
+sudo pacman -S python git git-lfs cmake ninja clang shaderc vulkan-validation-layers ccache mold doxygen graphviz uv
+uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]"
 ```
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install python3 git git-lfs cmake ninja-build clang clang-format clang-tidy clangd glslc doxygen graphviz
+sudo apt install python3 git git-lfs cmake ninja-build clang clang-tidy clangd glslc vulkan-validationlayers ccache doxygen graphviz
+uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]"
 ```
 
 **macOS** ([Homebrew](https://brew.sh/))
 ```bash
 xcode-select --install          # компілятор, git і python3
-brew install git-lfs cmake ninja clang-format llvm shaderc doxygen graphviz molten-vk uv
+brew install git-lfs cmake ninja llvm shaderc ccache doxygen graphviz molten-vk uv
+uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]"
 ```
 `clang-tidy` і `clangd` входять до `llvm` (шлях `$(brew --prefix llvm)/bin`, хуки знаходять його самі).
+Для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) на macOS встановіть [Vulkan SDK](https://vulkan.lunarg.com/).
 
 **Windows** ([winget](https://learn.microsoft.com/windows/package-manager/))
 ```powershell
-winget install Python.Python.3.12 Git.Git GitHub.GitLFS Kitware.CMake Ninja-build.Ninja LLVM.LLVM astral-sh.uv
+winget install Python.Python.3.12 Git.Git GitHub.GitLFS Kitware.CMake Ninja-build.Ninja LLVM.LLVM ccache.ccache astral-sh.uv
+uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]"
 ```
 Компілятор — Visual Studio 2022 (workload «Desktop development with C++»).

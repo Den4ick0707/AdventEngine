@@ -80,10 +80,11 @@ docs(style): describe include order
 1. Гілка актуальна з `dev` (`git rebase dev` або `git merge dev`).
 2. Локально: проєкт збирається, тести проходять, код відформатований.
 3. PR у `dev` з описом: **що** змінено і **чому**; посилання на issue, якщо є.
-4. CI зелений на всіх платформах.
-5. Злиття — **squash merge**: у `dev` потрапляє один акуратний коміт на PR.
-   Тому заголовок PR пишемо у форматі Conventional Commits — він стане повідомленням коміту.
-6. Гілку після злиття видаляємо.
+4. CI зелений на всіх платформах (включно з перевіркою заголовка PR, форматуванням, Doxygen і `clang-tidy`).
+5. Стратегія злиття:
+   - **Звичайні PR** (`feature/*`, `fix/*`, `docs/*`, `chore/*`) у `dev` — **Squash merge**: у `dev` потрапляє один акуратний коміт на PR. Заголовок PR пишемо у форматі Conventional Commits — він стане повідомленням коміту (перевіряється в CI).
+   - **PR зі змінами `vendor/` (`git subtree add/pull`)** у `dev` та **релізні PR `dev` → `main`** — лише **Merge commit**: squash знищив би метадані `git-subtree-dir`/`git-subtree-split` (і зламав би майбутні `git subtree pull`) або розірвав спільну історію між `dev` і `main`.
+6. Гілку після злиття видаляємо (GitHub робить це автоматично).
 
 ## Issues
 
@@ -95,9 +96,10 @@ docs(style): describe include order
 | ✨ Нова можливість | Ідея чи запит на функціональність | `enhancement` |
 | 🛠️ Задача | Рефакторинг, оновлення бібліотеки, налаштування, документація | `task` |
 
-## Захист гілок (налаштовується на GitHub)
+## Захист гілок (GitHub Rulesets)
 
-Settings → Branches → Branch protection rules для `main` і `dev`:
-- заборонити прямий push (лише через PR);
-- вимагати зелений CI;
-- для `main` — дозволити злиття лише з `dev`.
+Settings → Rules → Rulesets для `main` і `dev`:
+- заборонити прямий push, force-push і видалення гілок;
+- вимагати проходження всіх обов'язкових перевірок CI (`Checks`, `Linux (GCC)`, `Linux (Clang + Tidy)`, `macOS (Apple Silicon)`, `Windows (MSVC)`);
+- для `dev` — вимагати 1 approve (із правом bypass для адміністратора в екстрених випадках);
+- для `main` — злиття лише через PR з `dev` (реліз або hotfix).

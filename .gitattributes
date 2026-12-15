@@ -81,12 +81,17 @@ apps/*/assets/**/*.png     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.jpg     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.jpeg    filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.tga     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.bmp     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.hdr     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.exr     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.ktx     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.ktx2    filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.dds     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.glb     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.gltf    filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.bin     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.fbx     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.obj     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.ttf     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.otf     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.wav     filter=lfs diff=lfs merge=lfs -text
