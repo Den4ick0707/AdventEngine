@@ -18,6 +18,8 @@ class Tool(NamedTuple):
 	version_args: Tuple[str, ...] = ("--version",)
 
 
+CLANG_FORMAT_MAJOR = 23
+
 TOOLS: List[Tool] = [
 	Tool("git", "репозиторій", True),
 	Tool("git-lfs", "ресурси (Git LFS)", True, version_args=("version",)),
@@ -28,10 +30,11 @@ TOOLS: List[Tool] = [
 	Tool("clang-tidy", "аналіз коду", False, (18,)),
 	Tool("clangd", "автодоповнення в редакторі", False),
 	Tool("glslc", "компіляція шейдерів", False),
+	Tool("ccache", "кешування збірки", False),
 	Tool("doxygen", "документація", False, (1, 10)),
 	Tool("dot", "діаграми в документації", False, version_args=("-V",)),
 	Tool("vulkaninfo", "діагностика Vulkan", False, version_args=("--summary",)),
-	Tool("gh", "CI з командного рядка", False),
+	Tool("gh", "CI та GitHub з командного рядка", False),
 ]
 
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
@@ -85,6 +88,9 @@ def check_tools(show_optional: bool = True) -> bool:
 			mark = ui.red("✗") if tool.required else ui.yellow("⚠")
 			print(f"{mark} {label} {version_text}  {ui.yellow('потрібна ' + need + '+')}")
 			all_ok = all_ok and not tool.required
+		elif tool.name == "clang-format" and version and version[0] != CLANG_FORMAT_MAJOR:
+			print(f"{ui.yellow('⚠')} {label} {version_text}  {ui.yellow(f'у CI використовується {CLANG_FORMAT_MAJOR}.x')}")
+			ui.hint(f'синхронізувати: uv tool install "clang-format=={CLANG_FORMAT_MAJOR}.*"')
 		else:
 			print(f"{ui.green('✓')} {label} {version_text}")
 
@@ -129,6 +135,24 @@ def _check_vulkan() -> None:
 	ui.ok(f"Vulkan {api.group(1) if api else '?'}")
 	for gpu in gpus:
 		ui.hint(f"GPU: {gpu.strip()}")
+	if "VK_LAYER_KHRONOS_validation" in text:
+		ui.ok("VK_LAYER_KHRONOS_validation доступний")
+	else:
+		ui.warn("VK_LAYER_KHRONOS_validation не знайдено — потрібен для налагодження рендера")
+		plat = host.current_platform()
+		if plat == "linux":
+			distro = host.linux_distro()
+			hint = {
+				"arch": "sudo pacman -S vulkan-validation-layers",
+				"debian": "sudo apt install vulkan-validationlayers",
+				"fedora": "sudo dnf install vulkan-validation-layers",
+			}.get(distro)
+			if hint:
+				ui.hint(f"встановити: {hint}")
+		elif plat == "macos":
+			ui.hint("встановити: Vulkan SDK (https://vulkan.lunarg.com/)")
+		elif plat == "windows":
+			ui.hint("встановити: Vulkan SDK (https://vulkan.lunarg.com/)")
 
 
 def run(args) -> int:

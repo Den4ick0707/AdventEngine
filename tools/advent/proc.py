@@ -15,14 +15,20 @@ from advent import ui
 ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
-# Tools installed by Homebrew, LLVM or `uv tool install` are often missing from the PATH
-# that GUI apps (Xcode) give to git hooks.
+# User-installed pinned tools (`uv tool install`, `mise`) take priority over system packages
+# so every developer and CI run the exact same formatter versions.
+_PREPEND_PATHS = [
+	str(Path.home() / ".local" / "bin"),
+	str(Path.home() / ".local" / "share" / "mise" / "shims"),
+]
+
+# Tools installed by Homebrew or LLVM are often missing from the minimal PATH
+# that GUI apps (Xcode, Fork) give to git hooks.
 _EXTRA_PATHS = [
 	"/opt/homebrew/bin",
 	"/opt/homebrew/opt/llvm/bin",
 	"/usr/local/bin",
 	"/usr/local/opt/llvm/bin",
-	str(Path.home() / ".local" / "bin"),
 ]
 if os.name == "nt":
 	_EXTRA_PATHS += [
@@ -33,7 +39,9 @@ if os.name == "nt":
 		r"C:\Program Files\Graphviz\bin",
 	]
 
-os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", "")] + [p for p in _EXTRA_PATHS if os.path.isdir(p)])
+_prepend = [p for p in _PREPEND_PATHS if os.path.isdir(p)]
+_append = [p for p in _EXTRA_PATHS if os.path.isdir(p)]
+os.environ["PATH"] = os.pathsep.join(_prepend + [os.environ.get("PATH", "")] + _append)
 
 dry_run = False
 verbose = False

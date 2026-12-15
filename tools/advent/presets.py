@@ -36,12 +36,15 @@ TARGETS = {
 
 
 def preset_name(config: str = "debug", compiler: Optional[str] = None, sanitize: bool = False) -> str:
-	"""Preset for the current OS: 'linux-debug', 'linux-clang-release', 'macos-asan'..."""
+	"""Preset for the current OS: 'linux-debug', 'linux-clang-release', 'linux-clang-asan', 'macos-asan'..."""
 	platform = host.current_platform()
+	default_compiler = DEFAULT_COMPILER.get(platform)
+	compiler = compiler or default_compiler
 	if sanitize:
-		return f"{platform}-asan"
-	compiler = compiler or DEFAULT_COMPILER.get(platform)
-	if compiler == DEFAULT_COMPILER.get(platform):
+		if compiler == default_compiler:
+			return f"{platform}-asan"
+		return f"{platform}-{compiler}-asan"
+	if compiler == default_compiler:
 		return f"{platform}-{config}"
 	return f"{platform}-{compiler}-{config}"
 
@@ -139,9 +142,16 @@ def build(preset: str, targets: Sequence[Optional[str]] = (None,), fresh: bool =
 	proc.run(cmd)
 
 
-def executable(preset: str, target: str) -> Path:
+def executable(preset: str, target: str, config: str = "debug") -> Path:
 	suffix = ".exe" if host.current_platform() == "windows" else ""
-	return build_dir(preset) / "bin" / f"{target}{suffix}"
+	bin_dir = build_dir(preset) / "bin"
+	direct = bin_dir / f"{target}{suffix}"
+	if direct.exists():
+		return direct
+	# Multi-config generators (Xcode, Visual Studio) put binaries in bin/<Config>/.
+	config_map = {"debug": "Debug", "release": "Release", "relwithdebinfo": "RelWithDebInfo"}
+	multi = bin_dir / config_map.get(config, "Debug") / f"{target}{suffix}"
+	return multi if multi.exists() else direct
 
 
 def existing_build_dirs() -> list:
