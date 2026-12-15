@@ -9,7 +9,7 @@ from advent import presets, proc, ui
 from advent.cli import add_command
 
 SHADER_DIRS = (proc.ROOT / "engine_resource" / "shaders",)
-EXTENSIONS = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".glsl"}
+EXTENSIONS = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".task", ".mesh", ".glsl"}
 
 
 def _snapshot() -> Dict[str, float]:

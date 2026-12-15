@@ -27,6 +27,7 @@ def run(args) -> int:
 		return 0
 	if args.docs:
 		_remove(presets.DOCS_DIR)
+		_remove(presets.BUILD_ROOT / "docs-gen")
 		return 0
 	_remove(presets.build_dir(presets.preset_from_args(args)))
 	return 0

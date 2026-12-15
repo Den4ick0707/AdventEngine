@@ -12,7 +12,7 @@ def run(args) -> int:
 
 	if args.filter:
 		# Direct doctest run: filter by test case name, show every check.
-		program = presets.executable(preset, "advent_tests")
+		program = presets.executable(preset, "advent_tests", args.config)
 		ui.step(f"тести, що відповідають «{args.filter}»")
 		return proc.run([program, f"--test-case={args.filter}", "--no-intro"], check=False)
 

@@ -32,7 +32,12 @@ def run(args) -> int:
 	proc.require("clang-tidy", "статичний аналіз")
 	if host.current_platform() == "windows" and args.compiler in (None, "msvc"):
 		ui.warn("clang-tidy найкраще працює з compile_commands.json від Clang/GCC; з MSVC можливі хибні помилки")
-	preset = presets.preset_from_args(args)
+	# On Linux, prefer Clang's compile_commands.json when available: GCC-only warning flags and libstdc++
+	# internals can confuse clang-tidy on C++23 code.
+	compiler = args.compiler
+	if compiler is None and host.current_platform() == "linux" and proc.which("clang++"):
+		compiler = "clang"
+	preset = presets.preset_name(args.config, compiler, args.sanitize)
 	presets.configure(preset, fresh=args.fresh)
 
 	files = args.files or (_all_sources() if args.all else _changed_sources())
@@ -40,11 +45,13 @@ def run(args) -> int:
 		ui.ok("змінених .cpp файлів немає (усі файли: ./advent lint --all)")
 		return 0
 
-	ui.step(f"clang-tidy: {len(files)} файл(ів)")
+	ui.step(f"clang-tidy ({preset}): {len(files)} файл(ів)")
 	build = presets.build_dir(preset)
 	cmd = ["clang-tidy", "-p", str(build), "--quiet"]
 	if args.fix:
 		cmd.append("--fix")
+	if args.warnings_as_errors:
+		cmd.append("--warnings-as-errors=*")
 	if proc.dry_run:
 		print(ui.dim("[dry-run] ") + proc.format_command(cmd + files))
 		return 0
@@ -85,5 +92,6 @@ def register(subparsers, common) -> None:
 	parser.add_argument("files", nargs="*", help="файли .cpp (за замовчуванням — змінені)")
 	parser.add_argument("--all", action="store_true", help="перевірити весь код рушія")
 	parser.add_argument("--fix", action="store_true", help="застосувати автоматичні виправлення clang-tidy")
+	parser.add_argument("--warnings-as-errors", action="store_true", help="вважати попередження помилками (для CI)")
 	presets.add_build_options(parser, targets=False)
 	parser.set_defaults(func=run)

@@ -12,7 +12,7 @@ def run(args) -> int:
 	preset = presets.preset_from_args(args)
 	target = APPS[args.app]
 	presets.build(preset, [target], fresh=args.fresh)
-	program = presets.executable(preset, target)
+	program = presets.executable(preset, target, args.config)
 	ui.step(f"запускаю {program.relative_to(proc.ROOT)}")
 	return proc.run([program, *args.passthrough], check=False)
 

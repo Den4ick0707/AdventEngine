@@ -46,7 +46,7 @@ def pre_commit() -> int:
 
 	for path in _staged_files():
 		size = int(_git("cat-file", "-s", f":{path}").strip() or 0)
-		if size > MAX_FILE_BYTES and not _is_lfs(path):
+		if size > MAX_FILE_BYTES and not path.startswith("vendor/") and not _is_lfs(path):
 			ui.error(f"{path}: {size // (1024 * 1024)} МБ і не в Git LFS (див. docs/style/Assets.md)")
 			failed = True
 
