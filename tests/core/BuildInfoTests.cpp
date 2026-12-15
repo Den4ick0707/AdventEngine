@@ -16,6 +16,7 @@ TEST_CASE("Engine version string matches the numeric version") {
 TEST_CASE("Build info describes the current build") {
 	const auto info = advent::core::buildInfo();
 	CHECK(info.version == advent::core::kEngineVersionString);
+	CHECK_FALSE(info.gitCommit.empty());
 	CHECK_FALSE(info.config.empty());
 	CHECK_FALSE(info.platform.empty());
 	CHECK_FALSE(info.compiler.empty());

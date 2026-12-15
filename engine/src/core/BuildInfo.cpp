@@ -11,6 +11,12 @@
 
 namespace advent::core {
 
+namespace detail {
+
+[[nodiscard]] std::string_view gitCommit();
+
+} // namespace detail
+
 namespace {
 
 std::string vulkanVersionString(std::uint32_t version) {
@@ -49,7 +55,7 @@ std::string compilerName() {
 BuildInfo buildInfo() {
 	return BuildInfo{
 		.version = kEngineVersionString,
-		.gitCommit = kGitCommit,
+		.gitCommit = detail::gitCommit(),
 		.config = ADVENT_BUILD_CONFIG,
 		.platform = platformName(),
 		.compiler = compilerName(),
