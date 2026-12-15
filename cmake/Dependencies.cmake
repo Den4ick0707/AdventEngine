@@ -43,6 +43,8 @@ add_subdirectory(${_vendor}/spdlog EXCLUDE_FROM_ALL SYSTEM)
 add_library(advent_doctest INTERFACE)
 add_library(doctest::doctest ALIAS advent_doctest)
 target_include_directories(advent_doctest SYSTEM INTERFACE ${_vendor}/doctest)
+# Include <ostream> so CHECK/CAPTURE with std::string_view compiles on MSVC STL.
+target_compile_definitions(advent_doctest INTERFACE DOCTEST_CONFIG_USE_STD_HEADERS)
 
 # ---------- stb_image (single header; the implementation is compiled in exactly one engine .cpp) ----------
 add_library(advent_stb INTERFACE)

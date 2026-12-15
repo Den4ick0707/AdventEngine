@@ -84,6 +84,8 @@ jobs:
         if: matrix.os == 'windows-2022'
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu

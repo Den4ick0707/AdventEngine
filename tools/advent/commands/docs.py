@@ -43,10 +43,12 @@ def _prepare_doxyfile(strict: bool) -> Path:
 	base_doxy = (proc.ROOT / "docs" / "Doxyfile").read_text(encoding="utf-8")
 	have_dot = "YES" if proc.which("dot") else "NO"
 	gen_inc_posix = gen_include.relative_to(proc.ROOT).as_posix()
+	root_readme_posix = (proc.ROOT / "README.md").as_posix()
 	overrides = [
 		"",
 		"# Generated overrides from ./advent docs",
 		f'PROJECT_NUMBER = "{version_str}"',
+		f'USE_MDFILE_AS_MAINPAGE = "{root_readme_posix}"',
 		f'INPUT += "{gen_inc_posix}"',
 		f'STRIP_FROM_PATH += "{gen_inc_posix}"',
 		f'STRIP_FROM_INC_PATH += "{gen_inc_posix}"',
