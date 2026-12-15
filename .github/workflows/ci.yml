@@ -249,6 +249,8 @@ jobs:
       - name: Build & test (Debug)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           cmake --preset windows-debug -DADVENT_WARNINGS_AS_ERRORS=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
           cmake --build --preset windows-debug
           ctest --preset windows-debug --label-exclude gpu
@@ -257,6 +259,8 @@ jobs:
       - name: Build & test (Release)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           cmake --preset windows-release -DADVENT_WARNINGS_AS_ERRORS=ON
           cmake --build --preset windows-release
           ctest --preset windows-release --label-exclude gpu

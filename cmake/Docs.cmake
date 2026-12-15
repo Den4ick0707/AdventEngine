@@ -22,6 +22,7 @@ if(DOXYGEN_FOUND)
 		"${_doxy_base}\n"
 		"# Generated overrides from CMake\n"
 		"PROJECT_NUMBER = \"${PROJECT_VERSION}\"\n"
+		"USE_MDFILE_AS_MAINPAGE = \"${PROJECT_SOURCE_DIR}/README.md\"\n"
 		"INPUT += \"${PROJECT_BINARY_DIR}/generated/include\"\n"
 		"STRIP_FROM_PATH += \"${PROJECT_BINARY_DIR}/generated/include\"\n"
 		"STRIP_FROM_INC_PATH += \"${PROJECT_BINARY_DIR}/generated/include\"\n"
