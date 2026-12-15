@@ -17,3 +17,5 @@
 - Каркас збірки CMake: пресети для Linux (GCC, Clang), macOS, Windows; суворі попередження; санітайзери; компіляція шейдерів.
 - Бібліотека `Advent::Engine` з інформацією про версію і збірку, застосунок `sandbox`, юніт-тести.
 - Команди `./advent build`, `run`, `test`, `lint`, `shaders`, `ide xcode` / `vs` / `nvim`.
+- GitHub Actions: кросплатформний CI (Linux GCC/Clang/ASan + `clang-tidy`, macOS arm64/ASan, Windows MSVC, формат, Doxygen strict, Python 3.9 check, перевірка заголовка PR), автопублікація документації на GitHub Pages, авторелізи на тег `v*.*.*` зі зведеними ліцензіями та Dependabot.
+- Автоматичне підхоплення `ccache`/`sccache` і швидкого лінкера (`mold`/`lld`), CMake-таргет `docs`, оновлення git-коміту під час збірки (`GitCommit.cpp`), збереження підпапок у компіляції шейдерів та ізоляція `Vulkan`/`volk`/`VMA` як `PRIVATE`-залежностей `Advent::Engine`.

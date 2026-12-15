@@ -5,8 +5,10 @@
 
 ## Vulkan: Vulkan-Headers + volk
 
-- **Функції Vulkan — лише через volk.** `Advent::Engine` визначає `VK_NO_PROTOTYPES`, тож прямі виклики
-  `vkCreateInstance` з системної бібліотеки неможливі — це навмисно.
+- **Під'єднані до рушія як `PRIVATE`:** типи Vulkan і заголовки `<volk.h>` не виходять у публічні заголовки
+  `engine/include/` і не видні іграм — усе, що стосується Vulkan, ізольовано в реалізації рушія.
+- **Функції Vulkan — лише через volk.** `Advent::Engine` визначає `VK_NO_PROTOTYPES` (приватно), тож прямі
+  виклики `vkCreateInstance` із системної бібліотеки неможливі — це навмисно.
 - Підключати `<volk.h>`, а не `<vulkan/vulkan.h>`.
 - Порядок: `volkInitialize()` → `vkCreateInstance` → `volkLoadInstance(instance)` → створення пристрою →
   `volkLoadDevice(device)` (найшвидші виклики для одного пристрою).
@@ -14,6 +16,7 @@
 
 ## VulkanMemoryAllocator (VMA)
 
+- Під'єднана як **`PRIVATE`** деталь реалізації рендера.
 - Уся пам'ять GPU (буфери, зображення) — через VMA, не через `vkAllocateMemory` напряму.
 - Реалізація компілюється **в одному** `.cpp` рушія: `#define VMA_IMPLEMENTATION` перед `#include <vk_mem_alloc.h>`.
 - Оскільки функції Vulkan дає volk: `VMA_STATIC_VULKAN_FUNCTIONS 0`, `VMA_DYNAMIC_VULKAN_FUNCTIONS 1`,

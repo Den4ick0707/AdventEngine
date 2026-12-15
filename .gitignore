@@ -122,9 +122,13 @@ core.[0-9]*
 # ---------- Python (tools/advent) ----------
 __pycache__/
 *.pyc
+.ruff_cache/
 
-# ---------- Obsidian (personal workspace state; shared settings stay tracked) ----------
-**/.obsidian/workspace*.json
+# ---------- Packaging ----------
+dist/
+
+# ---------- Obsidian (personal vault settings) ----------
+**/.obsidian/
 
 # ---------- OS ----------
 .DS_Store

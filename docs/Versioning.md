@@ -29,7 +29,7 @@ CI самі по собі версію API не ламають.
 ## Звідки береться версія
 
 **Єдине джерело правди** — `project(AdventEngine VERSION x.y.z)` у кореневому `CMakeLists.txt`.
-З нього CMake генерує заголовок з версією для коду (`ADVENT_VERSION_MAJOR` тощо) — буде додано на кроці збірки.
+З нього CMake генерує заголовок `advent/core/Version.hpp` (`kEngineVersion`, `kEngineVersionString`).
 Номер версії вручну ніде більше не пишемо.
 
 ## Як версія пов'язана з комітами
