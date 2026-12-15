@@ -34,6 +34,7 @@ cd AdventEngine
 
 Уся документація лежить у [docs/](docs/README.md) і автоматично публікується на [GitHub Pages](https://den4ick0707.github.io/AdventEngine/):
 
+- [Дорожня карта](docs/Roadmap.md) — фази розробки рушія (`core` → `platform` → `renderer` → `editor` → `1.0`)
 - [Налаштування робочого місця](docs/Tooling.md) — інструменти, Neovim, Xcode, git-хуки
 - [Збірка і пресети](docs/Building.md) — CMake Presets, опції, санітайзери, ccache
 - [Командний рядок `./advent`](docs/Cli.md) — усі команди для щоденної роботи

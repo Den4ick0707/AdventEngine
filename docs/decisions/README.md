@@ -25,3 +25,4 @@ ADR (Architecture Decision Record) — короткий запис про важ
 | [0009](0009-error-handling.md) | Обробка помилок: `std::expected` і assert, без винятків | Прийнято |
 | [0010](0010-cli-in-python.md) | Інструмент `./advent` на Python | Прийнято |
 | [0011](0011-vendor-full-libraries.md) | Бібліотеки у `vendor/` зберігаються цілком, байт у байт | Прийнято |
+| [0012](0012-ai-agents-and-skills.md) | Середовище для ШІ-агентів: `AGENTS.md`, спільні скіли та ізольовані зовнішні скіли | Прийнято |
