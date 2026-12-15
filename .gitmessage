@@ -1,0 +1,23 @@
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Шаблон коміту AdventEngine. Рядки з # не потрапляють у коміт.
+# Повні правила: docs/GitWorkflow.md
+#
+# Перший рядок (англійською, до ~72 символів):
+#   <тип>(<модуль>): <що зроблено, з малої літери, без крапки>
+#
+# Типи:    feat | fix | refactor | perf | test | docs | build | ci | vendor | chore
+# Модулі:  core | platform | renderer | sandbox | tests | <бібліотека для vendor>
+#
+# Приклади:
+#   feat(renderer): add swapchain recreation on window resize
+#   fix(platform): prevent crash when monitor is disconnected
+#   vendor(glfw): update to 3.4
+#
+# Порожній рядок, далі (необов'язково) — ЧОМУ і ЯК, рядки до 100 символів.
+#
+# Наприкінці (необов'язково):
+#   Closes #12              — закриває issue
+#   BREAKING CHANGE: ...    — ламає публічний API рушія
+# ─────────────────────────────────────────────────────────────────────────────

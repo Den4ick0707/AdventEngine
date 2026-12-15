@@ -1,0 +1,35 @@
+name: ✨ Нова можливість
+description: Ідея або запит на функціональність рушія
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Яку задачу це вирішує
+      description: Для чого це потрібно — гра, інструмент, зручність розробки.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Пропозиція
+      description: Як це могло б працювати. Можна з прикладом API.
+      render: cpp
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативи
+      description: Які ще варіанти розглядались.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Модуль
+      options:
+        - core
+        - platform
+        - renderer
+        - новий модуль
+        - збірка / інструменти

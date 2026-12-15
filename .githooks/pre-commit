@@ -1,0 +1,3 @@
+#!/bin/sh
+# AdventEngine pre-commit hook. The logic lives in the CLI: tools/advent/commands/hook.py
+exec "$(git rev-parse --show-toplevel)/advent" hook pre-commit "$@"

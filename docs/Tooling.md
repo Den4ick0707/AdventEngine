@@ -1,0 +1,149 @@
+# Інструменти і налаштування робочого місця
+
+## 1. Перший запуск після клонування
+
+```bash
+git clone git@github.com:Den4ick0707/AdventEngine.git
+cd AdventEngine
+./advent setup          # Windows (PowerShell / cmd): .\advent setup
+```
+
+`./advent setup`:
+- вмикає git-хуки з `.githooks/` і шаблон коміту `.gitmessage`;
+- налаштовує Git LFS і завантажує ресурси;
+- перевіряє, які інструменти встановлені, а яких бракує.
+
+Команду безпечно запускати повторно. Повна перевірка середовища, включно з Vulkan і GPU: `./advent doctor`.
+
+Усі команди `./advent` описані в [Cli.md](Cli.md).
+
+## 2. Інструменти
+
+| Інструмент | Навіщо | Обов'язковий |
+|---|---|---|
+| **Python** 3.9+ | Інструмент `./advent` | ✅ |
+| git + **git-lfs** | Репозиторій, бінарні ресурси | ✅ |
+| **CMake** 3.25+, **Ninja** | Збірка | ✅ |
+| Компілятор C++23 | GCC 14+ / Clang 18+ / MSVC 17.10+ / Xcode 16+ | ✅ |
+| **clang-format** 23.x | Форматування C++ (хук і CI; однакова версія через `uv`) | ✅ |
+| **cmake-format** (cmakelang) | Форматування CMake (хук і CI) | ✅ |
+| clang-tidy, clangd | Аналіз коду, автодоповнення в редакторі | Рекомендовано |
+| glslc (shaderc) | Компіляція шейдерів | Рекомендовано |
+| ccache, mold (Linux) | Кеш компіляції і швидкий лінкер | Рекомендовано |
+| Doxygen + Graphviz | HTML-документація | За потреби |
+| MoltenVK | Запуск Vulkan на macOS | Лише macOS |
+
+> **Одна мажорна версія `clang-format` у всіх (23.x).** Різні версії можуть форматувати трохи по-різному —
+> тоді хук у одного учасника «переформатовує» код іншого. Встановлюйте `clang-format` через `uv`
+> (`uv tool install "clang-format==23.*"`): так Linux, macOS, Windows і CI використовують ідентичний бінарник.
+> `./advent` ставить `~/.local/bin` на початок `PATH`, тому зафіксована версія автоматично має пріоритет над системною.
+
+### Встановлення
+
+**Arch Linux**
+```bash
+sudo pacman -S python git git-lfs cmake ninja clang shaderc vulkan-validation-layers ccache mold doxygen graphviz uv
+uv tool install "clang-format==23.*"
+uv tool install "cmakelang[YAML]"
+```
+
+**Ubuntu / Debian**
+```bash
+sudo apt install python3 git git-lfs cmake ninja-build clang clang-tidy clangd glslc vulkan-validationlayers ccache doxygen graphviz
+uv tool install "clang-format==23.*"
+uv tool install "cmakelang[YAML]"
+```
+
+**macOS** ([Homebrew](https://brew.sh/))
+```bash
+xcode-select --install          # компілятор, git і python3
+brew install git-lfs cmake ninja llvm shaderc ccache doxygen graphviz molten-vk uv
+uv tool install "clang-format==23.*"
+uv tool install "cmakelang[YAML]"
+```
+`clang-tidy` і `clangd` входять до `llvm` (шлях `$(brew --prefix llvm)/bin`, хуки знаходять його самі).
+Для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) на macOS встановіть [Vulkan SDK](https://vulkan.lunarg.com/).
+
+**Windows** ([winget](https://learn.microsoft.com/windows/package-manager/))
+```powershell
+winget install Python.Python.3.12 Git.Git GitHub.GitLFS Kitware.CMake Ninja-build.Ninja LLVM.LLVM ccache.ccache astral-sh.uv
+uv tool install "clang-format==23.*"
+uv tool install "cmakelang[YAML]"
+```
+Компілятор — Visual Studio 2022 (workload «Desktop development with C++»).
+
+> `uv` — менеджер Python-інструментів, ставить cmake-format в ізольоване середовище.
+> Альтернатива — `pipx install "cmakelang[YAML]"`.
+
+## 3. Git-хуки
+
+Лежать у `.githooks/`, вмикаються через `./advent setup` (`git config core.hooksPath .githooks`).
+Самі хуки — однорядкові обгортки: логіка — у `./advent hook` (`tools/advent/commands/hook.py`),
+тому однаково працює на всіх ОС.
+
+| Хук | Що робить |
+|---|---|
+| `pre-commit` | Форматує C++ і CMake файли, що комітяться. Якщо файл частково застейджений — не чіпає, а зупиняє коміт з підказкою. Блокує файли > 5 МБ, що не в Git LFS |
+| `commit-msg` | Перевіряє формат Conventional Commits (див. [GitWorkflow.md](GitWorkflow.md)) |
+| `pre-push`, `post-checkout`, `post-commit`, `post-merge` | Службові хуки Git LFS |
+
+Хуки працюють і з GUI-клієнтів (Xcode, Fork, GitKraken). Код у `vendor/` і шаблони в `tools/advent/templates/`
+не форматуються.
+
+Пропустити хуки один раз (лише якщо справді треба): `git commit --no-verify`.
+CI перевіряє те саме, тож пропущене форматування все одно буде видно в PR.
+
+## 4. Командний рядок `./advent`
+
+Збірка, форматування, генерація коду, документація — однією командою на всіх ОС. Див. [Cli.md](Cli.md).
+
+## 5. Редактори
+
+Усі редактори автоматично отримують базові налаштування (таби, LF, UTF-8) з `.editorconfig`.
+
+Для автодоповнення та переходів по коду clangd потрібен `compile_commands.json`. Його генерує CMake,
+а `./advent ide nvim` кладе посилання на нього в корінь репозиторію. Після цього `./advent build` з іншим
+пресетом (наприклад, `--compiler=clang`) сам переводить посилання на нього.
+
+### Neovim
+
+Потрібно: Neovim 0.11+ (EditorConfig вбудований, `vim.lsp.config`), `clangd`, плагіни `nvim-lspconfig` і `conform.nvim`.
+
+```lua
+-- LSP: clangd з clang-tidy
+vim.lsp.config("clangd", {
+	cmd = {
+		"clangd",
+		"--clang-tidy",
+		"--background-index",
+		"--header-insertion=never",
+		"--completion-style=detailed",
+	},
+})
+vim.lsp.enable("clangd")
+
+-- Форматування при збереженні тими ж інструментами, що й хуки
+require("conform").setup({
+	formatters_by_ft = {
+		c = { "clang-format" },
+		cpp = { "clang-format" },
+		cmake = { "cmake_format" },
+	},
+	format_on_save = { timeout_ms = 1000, lsp_format = "never" },
+})
+```
+
+`--header-insertion=never` — clangd не додаватиме `#include` сам (порядок контролює clang-format).
+Для GLSL можна додати [glsl_analyzer](https://github.com/nolanderc/glsl_analyzer) як LSP.
+
+### Xcode (macOS)
+
+- **Проєкт Xcode генерує CMake:** `./advent ide xcode` створює і відкриває `build/macos-xcode/AdventEngine.xcodeproj`. Файли `.xcodeproj`
+  у git не комітимо — їх завжди можна перегенерувати.
+- **Таби та відступи:** Xcode 16+ читає `.editorconfig` сам. У старших версіях — вручну:
+  Settings → Text Editing → Indentation: *Prefer indent using: Tabs*, *Tab width: 4*, *Indent width: 4*.
+- **clang-format у Xcode не вбудований.** Форматування робить `pre-commit`-хук під час коміту —
+  і з термінала, і з вікна Source Control у Xcode. Відформатувати вручну: `./advent format`.
+- **clang-tidy** у Xcode теж немає — його попередження видно в CI або через `clang-tidy` у терміналі.
+- Шаблон коміту `.gitmessage` Xcode не показує, але `commit-msg`-хук усе одно перевіряє формат повідомлення.
+- Для запуску Vulkan потрібен MoltenVK (`brew install molten-vk`).

@@ -1,0 +1,51 @@
+# AdventEngine — Agent Instructions
+
+**Single source of truth:** All project rules, architecture decisions, and coding standards live in `docs/` and root config files (`.clang-format`, `.clang-tidy`, `.cmake-format.yaml`, `.gitattributes`, `CMakePresets.json`). Never duplicate or contradict them — read the linked document before making changes.
+
+## Project Context
+
+- Cross-platform **C++23 / Vulkan 1.3+** game engine targeting **Linux, macOS (Apple Silicon via MoltenVK), and Windows (MSVC)** ([docs/decisions/0002-cpp23.md](docs/decisions/0002-cpp23.md), [docs/decisions/0003-target-platforms.md](docs/decisions/0003-target-platforms.md)).
+- This repository holds the engine runtime (`engine/`), future editor (`editor/`), and test/demo apps (`apps/`); actual games live in separate repositories consuming `Advent::Engine` ([docs/Architecture.md](docs/Architecture.md), [docs/Roadmap.md](docs/Roadmap.md)).
+- Team of 2 developers (Linux + Neovim, macOS + Xcode). Keep solutions clean, portable, and pragmatic.
+
+## Documentation Map (Read Before Acting)
+
+| Task area | Source of truth |
+|---|---|
+| Current phase & priorities | [docs/Roadmap.md](docs/Roadmap.md) |
+| Architecture & target boundaries | [docs/Architecture.md](docs/Architecture.md) |
+| C++ style, naming, Doxygen, error handling | [docs/style/Cpp.md](docs/style/Cpp.md), [docs/Documentation.md](docs/Documentation.md), [docs/decisions/0009-error-handling.md](docs/decisions/0009-error-handling.md) |
+| CMake style, presets & build options | [docs/style/CMake.md](docs/style/CMake.md), [docs/Building.md](docs/Building.md) |
+| Third-party libraries (`vendor/`, Vulkan, VMA, GLFW) | [docs/Libraries.md](docs/Libraries.md), [vendor/README.md](vendor/README.md), [docs/decisions/0001-vendor-sources.md](docs/decisions/0001-vendor-sources.md), [docs/decisions/0011-vendor-full-libraries.md](docs/decisions/0011-vendor-full-libraries.md) |
+| Unit tests (`doctest`) | [docs/style/Tests.md](docs/style/Tests.md), [docs/decisions/0006-doctest.md](docs/decisions/0006-doctest.md) |
+| Shaders (GLSL 460 → SPIR-V) & binary assets (Git LFS) | [docs/style/Shaders.md](docs/style/Shaders.md), [docs/style/Assets.md](docs/style/Assets.md) |
+| CLI tool (`./advent`) | [docs/Cli.md](docs/Cli.md), [docs/decisions/0010-cli-in-python.md](docs/decisions/0010-cli-in-python.md) |
+| Git branches, Conventional Commits, PRs & merges | [docs/GitWorkflow.md](docs/GitWorkflow.md), [docs/Versioning.md](docs/Versioning.md) |
+| Past architectural decisions (immutable once accepted) | [docs/decisions/README.md](docs/decisions/README.md) |
+
+## Non-Negotiable Invariants
+
+1. **Languages:** Reply to the user in the language they use. Code, comments, Doxygen (`///`), and git commits are **English**. Documents in `docs/` and `CHANGELOG.md` are **Ukrainian**.
+2. **No `Co-Authored-By:` trailers:** Never add `Co-Authored-By:` or AI attribution footers to commits or PRs. Human authorship lives in [AUTHORS.md](AUTHORS.md). Enforced by `.githooks/commit-msg` and CI.
+3. **Use `./advent` for daily workflows:** Prefer `./advent build`, `./advent test`, `./advent run`, `./advent format`, `./advent lint`, `./advent docs --strict`, `./advent new module/class/adr` over ad-hoc commands.
+4. **Strict error handling & boundaries:** Never use `throw` in engine code (use `std::expected<T, Error>` + `[[nodiscard]]` + `ADVENT_ASSERT`). Keep `Vulkan`, `volk`, `VMA`, and `GLFW` strictly `PRIVATE` inside `engine/src/` — never leak them into `engine/include/advent/`.
+5. **Respect `vendor/`:** Never modify files inside `vendor/` unless intentionally applying an `// ADVENT PATCH: <reason>` documented in `vendor/README.md`, committed separately as `vendor(<lib>): ...`. PRs with `git subtree` changes and `dev -> main` releases MUST use **Merge commit** (never Squash).
+6. **Never edit accepted ADRs:** To supersede an accepted decision in `docs/decisions/`, create a new ADR with `./advent new adr` and update the old ADR's status line only.
+7. **Respect user environments:** Never modify `~/.claude/`, `~/.gemini/`, global git configs, or install global packages without explicit user approval.
+
+## Skills
+
+- Project skills live in `.agents/skills/` (also symlinked at `.claude/skills/`).
+- Audited third-party skills live isolated in `.agents/external-skills/` and are used ONLY through the `advent-external-skills` skill (where `docs/` and this file always override conflicting external advice).
+
+## Verification Before Completion
+
+Before claiming code or docs changes are complete, run the relevant checks and verify zero errors:
+
+```bash
+./advent format --check
+./advent build
+./advent test
+./advent lint --warnings-as-errors
+./advent docs --strict
+```

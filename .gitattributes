@@ -1,0 +1,100 @@
+# Line endings: LF everywhere in the repository, regardless of OS.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
+# Source code (explicit, for diff drivers)
+*.cpp   text diff=cpp
+*.hpp   text diff=cpp
+*.h     text diff=cpp
+*.c     text diff=cpp
+*.inl   text diff=cpp
+*.md    text diff=markdown
+
+# Shaders
+*.glsl  text
+*.vert  text
+*.frag  text
+*.comp  text
+*.geom  text
+*.tesc  text
+*.tese  text
+*.hlsl  text
+
+# Binary files: never touch line endings, never diff.
+*.spv   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.tga   binary
+*.bmp   binary
+*.hdr   binary
+*.exr   binary
+*.ktx   binary
+*.ktx2  binary
+*.dds   binary
+*.ttf   binary
+*.otf   binary
+*.wav   binary
+*.ogg   binary
+*.mp3   binary
+*.flac  binary
+*.glb   binary
+*.fbx   binary
+*.blend binary
+*.ico   binary
+
+# Vendored third-party code: stored byte-for-byte as upstream has it (no line-ending conversion,
+# otherwise `git subtree pull` conflicts), collapsed in GitHub diffs, excluded from language stats.
+vendor/** -text -eol linguist-vendored
+
+# ---------- Git LFS ----------
+# Binary assets are stored in Git LFS (docs/decisions/0007-git-lfs.md).
+# Scoped to asset folders on purpose: images inside vendor/ and docs/ stay regular git files.
+# Requires `git lfs install` once per machine (./advent setup does it).
+engine_resource/**/*.png   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.jpg   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.jpeg  filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.tga   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.bmp   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.hdr   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.exr   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.ktx   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.ktx2  filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.dds   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.glb   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.gltf  filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.bin   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.fbx   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.obj   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.ttf   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.otf   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.wav   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.ogg   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.mp3   filter=lfs diff=lfs merge=lfs -text
+engine_resource/**/*.flac  filter=lfs diff=lfs merge=lfs -text
+
+apps/*/assets/**/*.png     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.jpg     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.jpeg    filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.tga     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.bmp     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.hdr     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.exr     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.ktx     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.ktx2    filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.dds     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.glb     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.gltf    filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.bin     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.fbx     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.obj     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.ttf     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.otf     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.wav     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.mp3     filter=lfs diff=lfs merge=lfs -text
+apps/*/assets/**/*.flac    filter=lfs diff=lfs merge=lfs -text

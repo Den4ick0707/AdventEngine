@@ -1,0 +1,49 @@
+---
+name: advent-vulkan
+description: >-
+  AdventEngine Vulkan 1.3+ renderer and GLSL 460 shader guidelines. Use when implementing
+  or modifying Vulkan initialization, devices, swapchains, VMA memory allocation,
+  pipelines, synchronization, or GLSL shaders in engine_resource/shaders/.
+---
+
+# AdventEngine Vulkan 1.3+ & Shaders Workflow
+
+Read the authoritative project docs first:
+- `docs/Libraries.md` (Vulkan-Headers, volk, VMA, GLM, GLFW integration rules)
+- `docs/decisions/0003-target-platforms.md` (Linux, Windows, macOS + MoltenVK constraints)
+- `docs/style/Shaders.md` (GLSL 460 naming, explicit layouts, `std140`/`std430`)
+- `docs/Roadmap.md` (Phase 3 renderer milestones)
+
+## Core Engine Rules
+
+1. **Strict API isolation:**
+   - All Vulkan/volk/VMA/GLFW headers live strictly inside `engine/src/` (`PRIVATE`). Never expose `Vk*` or `Vma*` types in `engine/include/advent/`.
+2. **Dynamic loading via `volk` only:**
+   - Include `<volk.h>`, never `<vulkan/vulkan.h>`. `VK_NO_PROTOTYPES` is defined privately on `advent_engine`.
+   - Call sequence: `volkInitialize()` → `vkCreateInstance` → `volkLoadInstance(instance)` → create device → `volkLoadDevice(device)`.
+3. **Memory via VMA only:**
+   - Allocate buffers and images through `VulkanMemoryAllocator`, never raw `vkAllocateMemory`.
+   - Compile `#define VMA_IMPLEMENTATION` in exactly one `.cpp` with `VMA_STATIC_VULKAN_FUNCTIONS 0` and `VMA_DYNAMIC_VULKAN_FUNCTIONS 1`, passing `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr`.
+4. **Modern Vulkan 1.3+ defaults:**
+   - Prefer **Dynamic Rendering** (`vkCmdBeginRendering`) over legacy `VkRenderPass`/`VkFramebuffer`.
+   - Prefer **Synchronization2** (`VkImageMemoryBarrier2`, `vkCmdPipelineBarrier2`).
+   - Enable `VK_LAYER_KHRONOS_validation` (including synchronization validation) in Debug builds.
+   - Wrap all GPU handles in non-copyable RAII types; return `std::expected<T, Error>` on creation/resize failures.
+5. **macOS / MoltenVK portability (mandatory):**
+   - Enable `VK_KHR_portability_enumeration` and `VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR` on macOS (and `VK_KHR_portability_subset` on the logical device when advertised).
+   - Never require features unsupported by MoltenVK (e.g., mandatory geometry shaders).
+6. **Shaders (`engine_resource/shaders/`):**
+   - Start with `#version 460`; specify every `layout(set = N, binding = M)` and `location` explicitly.
+   - Share binding constants and `std140`/`std430` struct layouts deliberately between C++ and GLSL (`static_assert(sizeof(...))` and `alignas(...)`).
+   - Note GLM already defines `GLM_FORCE_DEPTH_ZERO_TO_ONE` and `GLM_FORCE_RADIANS` on `Advent::Engine`.
+
+## Verification
+
+```bash
+./advent shaders
+./advent build
+./advent test
+./advent lint --warnings-as-errors
+```
+
+When debugging GPU issues, verify `VK_LAYER_KHRONOS_validation` via `./advent doctor` and check for zero validation warnings in console output.
