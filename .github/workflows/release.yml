@@ -1,0 +1,222 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0) for dry-run packaging"
+        required: false
+        default: "v0.0.0-dev"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x64
+            os: ubuntu-24.04
+            preset: linux-release
+            archive: tar.gz
+          - label: macos-arm64
+            os: macos-15
+            preset: macos-release
+            archive: tar.gz
+          - label: windows-x64
+            os: windows-2022
+            preset: windows-release
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 ninja-build glslc \
+            libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols
+
+      - name: Install macOS dependencies
+        if: matrix.os == 'macos-15'
+        run: brew install ninja shaderc
+
+      - name: Setup MSVC environment
+        if: matrix.os == 'windows-2022'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Ensure Ninja on Windows
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+            choco install ninja -y --no-progress
+          }
+
+      - name: Build & test (Linux)
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          cmake --preset ${{ matrix.preset }} \
+            -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
+            -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.preset }}
+          ctest --preset ${{ matrix.preset }} --label-exclude gpu
+
+      - name: Build & test (macOS)
+        if: matrix.os == 'macos-15'
+        run: |
+          cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.preset }}
+          ctest --preset ${{ matrix.preset }} --label-exclude gpu
+
+      - name: Build & test (Windows)
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset ${{ matrix.preset }}
+          ctest --preset ${{ matrix.preset }} --label-exclude gpu
+
+      - name: Assemble release archive
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          LABEL: ${{ matrix.label }}
+          PRESET: ${{ matrix.preset }}
+          ARCHIVE: ${{ matrix.archive }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, shutil, tarfile, zipfile
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          label = os.environ["LABEL"]
+          preset = os.environ["PRESET"]
+          archive_kind = os.environ["ARCHIVE"]
+          root = Path(".")
+          build = root / "build" / preset
+          pkg_name = f"AdventEngine-{tag}-{label}"
+          stage = root / "dist" / pkg_name
+          if stage.exists():
+              shutil.rmtree(stage)
+          stage.mkdir(parents=True)
+
+          # Binaries, libraries, headers, shaders.
+          for sub in ("bin", "lib", "shaders"):
+              src = build / sub
+              if src.is_dir():
+                  shutil.copytree(src, stage / sub)
+          # Exclude test runner from release package.
+          for test_bin in (stage / "bin").glob("advent_tests*"):
+              test_bin.unlink()
+
+          shutil.copytree(root / "engine" / "include", stage / "include")
+          gen_inc = build / "generated" / "include"
+          if gen_inc.is_dir():
+              shutil.copytree(gen_inc, stage / "include", dirs_exist_ok=True)
+
+          shutil.copy2(root / "LICENSE", stage / "LICENSE")
+
+          # Bundle third-party licenses shipped in binaries (THIRD_PARTY_LICENSES.md).
+          third_party = [
+              ("Vulkan-Headers", "vendor/Vulkan-Headers/LICENSE.md"),
+              ("volk", "vendor/volk/LICENSE.md"),
+              ("VulkanMemoryAllocator", "vendor/VulkanMemoryAllocator/LICENSE.txt"),
+              ("GLFW", "vendor/glfw/LICENSE.md"),
+              ("GLM", "vendor/glm/copying.txt"),
+              ("spdlog (with bundled fmt)", "vendor/spdlog/LICENSE"),
+              ("stb_image", "vendor/stb/LICENSE"),
+          ]
+          chunks = ["AdventEngine Third-Party Licenses\n=================================\n"]
+          for name, rel in third_party:
+              path = root / rel
+              if path.is_file():
+                  text = path.read_text(encoding="utf-8", errors="replace").strip()
+                  chunks.append(f"\n--- {name} ({rel}) ---\n\n{text}\n")
+          (stage / "THIRD_PARTY_LICENSES.txt").write_text("\n".join(chunks), encoding="utf-8")
+
+          out_dir = root / "dist"
+          if archive_kind == "tar.gz":
+              archive_path = out_dir / f"{pkg_name}.tar.gz"
+              with tarfile.open(archive_path, "w:gz") as tf:
+                  tf.add(stage, arcname=pkg_name)
+          else:
+              archive_path = out_dir / f"{pkg_name}.zip"
+              with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for file in sorted(stage.rglob("*")):
+                      if file.is_file():
+                          zf.write(file, arcname=str(Path(pkg_name) / file.relative_to(stage)))
+          print(f"Created {archive_path}")
+          PY
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.label }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+
+  publish:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Download packaged archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          version = tag.lstrip("v")
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          match = pattern.search(text)
+          notes = match.group(1).strip() if match else f"AdventEngine {tag}"
+          Path("dist/release_notes.md").write_text(notes + "\n", encoding="utf-8")
+          PY
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          gh release create "$TAG" dist/*.tar.gz dist/*.zip \
+            --title "AdventEngine $TAG" \
+            --notes-file dist/release_notes.md \
+            $PRERELEASE_FLAG
