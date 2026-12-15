@@ -20,6 +20,7 @@
 
 | Документ | Про що |
 |---|---|
+| [Roadmap.md](Roadmap.md) | Дорожня карта розвитку рушія по фазах (`v0.2.0` → `v1.0.0`) |
 | [Building.md](Building.md) | Збірка на Linux / macOS / Windows, пресети, опції CMake |
 | [Architecture.md](Architecture.md) | Папки, цілі збірки, модулі рушія |
 | [Libraries.md](Libraries.md) | Сторонні бібліотеки: правила використання в коді |
