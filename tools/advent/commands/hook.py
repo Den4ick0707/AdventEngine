@@ -12,6 +12,7 @@ from advent.cli import add_command
 MAX_FILE_BYTES = 5 * 1024 * 1024
 COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
 _SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
+_CO_AUTHOR_RE = re.compile(r"^\s*co-authored-by:", re.IGNORECASE)
 # Messages that git itself (merge, revert, rebase --autosquash, subtree --squash) generates.
 _GIT_GENERATED = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ", "Squashed '")
 
@@ -88,6 +89,11 @@ def commit_msg(message_file: str) -> int:
 
 	if subject.startswith(_GIT_GENERATED):
 		return 0
+	for line in content[1:]:
+		if _CO_AUTHOR_RE.match(line):
+			ui.error("трейлер «Co-Authored-By:» у комітах заборонений — авторство ведеться в AUTHORS.md")
+			print(f'  прибери рядок: "{line.strip()}"')
+			return 1
 	if not _SUBJECT_RE.match(subject):
 		ui.error("повідомлення коміту не відповідає формату:")
 		print()
