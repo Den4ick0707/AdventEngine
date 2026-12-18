@@ -40,5 +40,5 @@
 - [ ] Нові тести для нової логіки (якщо доречно)
 - [ ] `CHANGELOG.md` → `[Unreleased]` оновлено (для `feat`, `fix`, `perf`, ламання API)
 - [ ] Документація в `docs/` оновлена (якщо змінились правила, збірка чи архітектура)
-- [ ] Для `vendor/`: правки позначені `// ADVENT PATCH:`, `vendor/README.md` оновлено
+- [ ] Для `vendor/`: правки позначені `// ADVENT PATCH:`, оновлено `vendor/README.md` (а для нової бібліотеки — також `THIRD_PARTY_LICENSES.md`, `docs/Libraries.md` і `third_party` у `.github/workflows/release.yml`)
 - [ ] Для важливого рішення: додано ADR у `docs/decisions/`

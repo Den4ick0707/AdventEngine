@@ -12,11 +12,81 @@ on:
         default: "v0.0.0-dev"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          lfs: false
+          fetch-depth: 0
+
+      - name: Validate SemVer tag, main ancestry, CMake version, and CHANGELOG
+        env:
+          IS_TAG: ${{ github.ref_type == 'tag' }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys
+          from pathlib import Path
+
+          is_tag = os.environ["IS_TAG"] == "true"
+          tag = os.environ["TAG"].strip()
+          if not re.match(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", tag):
+              print(f"::error::Invalid SemVer release tag: {tag!r}")
+              sys.exit(1)
+
+          if not is_tag:
+              print(f"Dry-run dispatch tag OK: {tag}")
+              sys.exit(0)
+
+          # Release tags must point to a commit on main (docs/Versioning.md).
+          rc = subprocess.call(["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"])
+          if rc != 0:
+              print(f"::error::Release tag {tag} is not an ancestor of origin/main")
+              sys.exit(1)
+
+          version = tag[1:]
+          base_version = version.split("-", 1)[0]
+          cmake_text = Path("CMakeLists.txt").read_text(encoding="utf-8")
+          cmake_match = re.search(
+              r"project\(\s*AdventEngine\b[^)]*?\bVERSION\s+(\d+\.\d+\.\d+)",
+              cmake_text,
+              re.DOTALL,
+          )
+          if not cmake_match:
+              print("::error::Could not find project(AdventEngine VERSION ...) in CMakeLists.txt")
+              sys.exit(1)
+          cmake_version = cmake_match.group(1)
+          if base_version != cmake_version:
+              print(f"::error::Tag {tag} ({base_version}) does not match CMakeLists.txt VERSION {cmake_version}")
+              sys.exit(1)
+
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          notes_match = re.search(
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              changelog,
+              re.MULTILINE | re.DOTALL,
+          )
+          if not notes_match or not notes_match.group(1).strip():
+              print(f"::error::Missing or empty section '## [{version}]' in CHANGELOG.md")
+              sys.exit(1)
+
+          print(f"Release tag {tag} validated (main ancestry, CMake {cmake_version}, CHANGELOG.md)")
+          PY
+
   package:
     name: Package (${{ matrix.label }})
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
@@ -34,9 +104,10 @@ jobs:
             preset: windows-release
             archive: zip
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
@@ -54,12 +125,14 @@ jobs:
 
       - name: Setup MSVC environment
         if: matrix.os == 'windows-2022'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
 
       - name: Ensure Ninja on Windows
         if: matrix.os == 'windows-2022'
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
             choco install ninja -y --no-progress
           }
@@ -69,45 +142,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
-          Add-Content -Path $env:GITHUB_PATH -Value 'C:\msys64\ucrt64\bin'
-          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
-          glslc --version
-
-      - name: Verify tag matches CMakeLists.txt version
-        if: github.ref_type == 'tag'
-        env:
-          TAG: ${{ github.ref_name }}
-        shell: bash
-        run: |
-          PYTHON=""
-          for candidate in python3 python; do
-            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
-              PYTHON="$candidate"
-              break
-            fi
-          done
-          if [ -z "$PYTHON" ]; then
-            echo "::error::Python 3 not found"
-            exit 1
-          fi
-          "$PYTHON" - <<'PY'
-          import os, re, sys
-          from pathlib import Path
-
-          tag = os.environ["TAG"]
-          base_tag = tag.lstrip("v").split("-", 1)[0]
-          cmake_text = Path("CMakeLists.txt").read_text(encoding="utf-8")
-          match = re.search(r"project\(\s*AdventEngine\b[^)]*?\bVERSION\s+(\d+\.\d+\.\d+)", cmake_text, re.DOTALL)
-          if not match:
-              print("::error::Could not find project(AdventEngine VERSION ...) in CMakeLists.txt")
-              sys.exit(1)
-          cmake_version = match.group(1)
-          if base_tag != cmake_version:
-              print(f"::error::Tag {tag} ({base_tag}) does not match CMakeLists.txt VERSION {cmake_version}")
-              sys.exit(1)
-          print(f"Tag matches CMakeLists.txt version: {cmake_version}")
-          PY
+          & 'C:\msys64\ucrt64\bin\glslc.exe' --version
 
       - name: Build & test (Linux)
         if: matrix.os == 'ubuntu-24.04'
@@ -117,6 +154,7 @@ jobs:
             -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
+          ./build/${{ matrix.preset }}/bin/advent_sandbox --info
 
       - name: Build & test (macOS)
         if: matrix.os == 'macos-15'
@@ -124,6 +162,7 @@ jobs:
           cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
+          ./build/${{ matrix.preset }}/bin/advent_sandbox --info
 
       - name: Build & test (Windows)
         if: matrix.os == 'windows-2022'
@@ -137,6 +176,7 @@ jobs:
             -DADVENT_GLSLC=C:/msys64/ucrt64/bin/glslc.exe
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
+          .\build\${{ matrix.preset }}\bin\advent_sandbox.exe --info
 
       - name: Assemble release archive
         env:
@@ -148,20 +188,23 @@ jobs:
         run: |
           PYTHON=""
           for candidate in python3 python; do
-            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+            if command -v "$candidate" >/dev/null 2>&1 \
+              && "$candidate" -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
               PYTHON="$candidate"
               break
             fi
           done
           if [ -z "$PYTHON" ]; then
-            echo "::error::Python 3 not found"
+            echo "::error::Python 3.9+ not found"
             exit 1
           fi
           "$PYTHON" - <<'PY'
-          import os, shutil, tarfile, zipfile
+          import os, re, shutil, tarfile, zipfile
           from pathlib import Path
 
-          tag = os.environ["TAG"]
+          tag = os.environ["TAG"].strip()
+          if not re.match(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", tag):
+              raise ValueError(f"Invalid tag: {tag!r}")
           label = os.environ["LABEL"]
           preset = os.environ["PRESET"]
           archive_kind = os.environ["ARCHIVE"]
@@ -175,11 +218,15 @@ jobs:
 
           # Lean 0.x archive: runnable binaries, compiled shaders (if any), and full license texts.
           # Self-contained CMake SDK (install/export + PUBLIC headers) will be added closer to 1.0.
-          if (build / "bin").is_dir():
-              shutil.copytree(build / "bin", stage / "bin")
+          bin_dir = build / "bin"
+          if not bin_dir.is_dir():
+              raise FileNotFoundError(f"Missing build output directory: {bin_dir}")
+          shutil.copytree(bin_dir, stage / "bin")
           # Exclude test runner from release package.
           for test_bin in (stage / "bin").glob("advent_tests*"):
               test_bin.unlink()
+          if not any((stage / "bin").iterdir()):
+              raise RuntimeError("No runnable binaries left in staged bin/ directory")
 
           shaders_dir = build / "shaders"
           if shaders_dir.is_dir() and any(shaders_dir.rglob("*.spv")):
@@ -209,11 +256,21 @@ jobs:
               chunks.append(f"\n--- {name} ({rel}) ---\n\n{text}\n")
           (stage / "THIRD_PARTY_LICENSES.txt").write_text("\n".join(chunks), encoding="utf-8")
 
+          def _normalize_tarinfo(info: tarfile.TarInfo) -> tarfile.TarInfo:
+              info.uid = 0
+              info.gid = 0
+              info.uname = ""
+              info.gname = ""
+              info.mtime = 0
+              return info
+
           out_dir = root / "dist"
           if archive_kind == "tar.gz":
               archive_path = out_dir / f"{pkg_name}.tar.gz"
               with tarfile.open(archive_path, "w:gz") as tf:
-                  tf.add(stage, arcname=pkg_name)
+                  for item in sorted(stage.rglob("*")):
+                      arcname = (Path(pkg_name) / item.relative_to(stage)).as_posix()
+                      tf.add(item, arcname=arcname, recursive=False, filter=_normalize_tarinfo)
           else:
               archive_path = out_dir / f"{pkg_name}.zip"
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -224,7 +281,7 @@ jobs:
           PY
 
       - name: Upload release archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-${{ matrix.label }}
           path: |
@@ -236,36 +293,54 @@ jobs:
     if: github.ref_type == 'tag'
     needs: package
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
       - name: Download packaged archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Extract release notes from CHANGELOG.md
+      - name: Extract release notes from CHANGELOG.md and compute checksums
         env:
           TAG: ${{ github.ref_name }}
         run: |
           python3 - <<'PY'
-          import os, re
+          import hashlib, os, re, sys
           from pathlib import Path
 
           tag = os.environ["TAG"]
-          version = tag.lstrip("v")
+          version = tag[1:] if tag.startswith("v") else tag
           text = Path("CHANGELOG.md").read_text(encoding="utf-8")
           pattern = re.compile(
               rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
               re.MULTILINE | re.DOTALL,
           )
           match = pattern.search(text)
-          notes = match.group(1).strip() if match else f"AdventEngine {tag}"
-          Path("dist/release_notes.md").write_text(notes + "\n", encoding="utf-8")
+          if not match or not match.group(1).strip():
+              print(f"::error::Missing or empty section '## [{version}]' in CHANGELOG.md")
+              sys.exit(1)
+          Path("dist/release_notes.md").write_text(match.group(1).strip() + "\n", encoding="utf-8")
+
+          archives = sorted(
+              p for p in Path("dist").iterdir()
+              if p.is_file() and (p.name.endswith(".tar.gz") or p.name.endswith(".zip"))
+          )
+          if not archives:
+              print("::error::No release archives found in dist/")
+              sys.exit(1)
+          lines = []
+          for archive in archives:
+              digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+              lines.append(f"{digest}  {archive.name}")
+          Path("dist/SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
 
       - name: Create GitHub Release
@@ -273,11 +348,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          PRERELEASE_FLAG=""
+          shopt -s nullglob
+          assets=(dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt)
+          args=("$TAG" "${assets[@]}" --title "AdventEngine $TAG" --notes-file dist/release_notes.md)
           if [[ "$TAG" == *-* ]]; then
-            PRERELEASE_FLAG="--prerelease"
+            args+=(--prerelease)
           fi
-          gh release create "$TAG" dist/*.tar.gz dist/*.zip \
-            --title "AdventEngine $TAG" \
-            --notes-file dist/release_notes.md \
-            $PRERELEASE_FLAG
+          gh release create "${args[@]}"

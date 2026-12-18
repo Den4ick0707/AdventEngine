@@ -3,18 +3,18 @@
 # ==========================================
 
 # ---------- Build directories ----------
-build/
+/build/
 build-*/
 cmake-build-*/
 /out/
 /bin/
 /lib/
-Debug/
-Release/
-RelWithDebInfo/
-MinSizeRel/
-x64/
-x86/
+/Debug/
+/Release/
+/RelWithDebInfo/
+/MinSizeRel/
+/x64/
+/x86/
 
 # ---------- CMake ----------
 CMakeCache.txt
@@ -122,10 +122,17 @@ core.[0-9]*
 # ---------- Python (tools/advent) ----------
 __pycache__/
 *.pyc
+*.pyo
+.venv/
+.pytest_cache/
 .ruff_cache/
 
 # ---------- Packaging ----------
-dist/
+/dist/
+
+# ---------- AI agent local overrides ----------
+.claude/settings.local.json
+CLAUDE.local.md
 
 # ---------- Obsidian (personal vault settings) ----------
 **/.obsidian/
@@ -140,12 +147,13 @@ desktop.ini
 
 # ---------- Raw asset sources (never committed, docs/style/Assets.md) ----------
 *.blend
-*.blend[0-9]
+*.blend[0-9]*
 *.psd
 *.kra
 *.spp
 
 # ---------- Secrets ----------
 .env
+.env.*
 *.pem
 *.key

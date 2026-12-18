@@ -8,7 +8,7 @@
 #   <тип>(<модуль>): <що зроблено, з малої літери, без крапки>
 #
 # Типи:    feat | fix | refactor | perf | test | docs | build | ci | vendor | chore
-# Модулі:  core | platform | renderer | sandbox | tests | <бібліотека для vendor>
+# Модулі:  core | platform | renderer | sandbox | tests | tools | ci | docs | build | release | <бібліотека для vendor>
 #
 # Приклади:
 #   feat(renderer): add swapchain recreation on window resize

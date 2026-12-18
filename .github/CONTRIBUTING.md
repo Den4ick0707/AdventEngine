@@ -28,6 +28,6 @@
 |---|---|---|
 | Коміт | `.gitmessage` | Вмикається `./advent setup`; формат перевіряє хук `commit-msg` |
 | Pull request | `.github/pull_request_template.md` | GitHub підставляє сам |
-| Issue: баг, можливість, задача | `.github/ISSUE_TEMPLATE/` | Форма при створенні issue |
+| Issue: баг, можливість, задача, ADR | `.github/ISSUE_TEMPLATE/` | Форма при створенні issue |
 | Рішення (ADR) | `docs/decisions/0000-template.md` | `./advent new adr "Назва"` |
-| Клас / модуль | `tools/advent/templates/` | `./advent new class <модуль>/<Клас>`, `./advent new module <назва>` |
+| Клас / модуль / шейдер / застосунок / документ | `tools/advent/templates/`, `docs/templates/` | `./advent new module\|class\|shader\|app\|adr\|spec\|doc\|credits` |

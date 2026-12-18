@@ -5,5 +5,11 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "weekly"
+    labels:
+      - "task"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
     commit-message:
       prefix: "ci(deps)"
