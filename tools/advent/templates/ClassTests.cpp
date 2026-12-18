@@ -4,8 +4,8 @@
 
 TEST_SUITE_BEGIN("${module}");
 
-TEST_CASE("${name} TODO: describe the expected behaviour") {
-	// TODO: replace with real checks of ${name}.
+TEST_CASE("${name} TODO(author): describe the expected behaviour") {
+	// TODO(author): replace with real checks of ${name}.
 	CHECK(true);
 }
 

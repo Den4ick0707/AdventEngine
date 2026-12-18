@@ -15,8 +15,8 @@ def run(args) -> int:
 	ui.ok("шаблон коміту: .gitmessage")
 
 	if proc.which("git-lfs"):
-		# --skip-repo: our LFS hooks already live in .githooks/.
-		proc.run(["git", "lfs", "install", "--skip-repo"], quiet=True)
+		# --local keeps ~/.gitconfig untouched; --skip-repo keeps our LFS hooks in .githooks/.
+		proc.run(["git", "lfs", "install", "--local", "--skip-repo"], quiet=True)
 		ui.ok("Git LFS")
 		if not proc.dry_run and proc.run(["git", "lfs", "pull"], check=False, quiet=True) != 0:
 			ui.warn("git lfs pull не вдався (немає remote чи мережі) — повтори пізніше: git lfs pull")

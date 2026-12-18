@@ -6,10 +6,9 @@ import re
 from pathlib import Path
 from typing import List
 
-from advent import formatting, proc, ui
+from advent import checks, formatting, proc, ui
 from advent.cli import add_command
 
-MAX_FILE_BYTES = 5 * 1024 * 1024
 COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
 _SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
 _CO_AUTHOR_RE = re.compile(r"^\s*co-authored-by:", re.IGNORECASE)
@@ -33,10 +32,6 @@ def _staged_blob(path: str) -> bytes:
 	return result.stdout
 
 
-def _is_lfs(path: str) -> bool:
-	return _git("check-attr", "filter", "--", path).strip().endswith(": lfs")
-
-
 def _has_unstaged_changes(path: str) -> bool:
 	return proc.capture(["git", "diff", "--quiet", "--", path]).returncode != 0
 
@@ -44,26 +39,32 @@ def _has_unstaged_changes(path: str) -> bool:
 def pre_commit() -> int:
 	failed = False
 	missing_tools = set()
+	staged = _staged_files()
 
-	for path in _staged_files():
-		size = int(_git("cat-file", "-s", f":{path}").strip() or 0)
-		if size > MAX_FILE_BYTES and not path.startswith("vendor/") and not _is_lfs(path):
-			ui.error(f"{path}: {size // (1024 * 1024)} МБ і не в Git LFS (див. docs/style/Assets.md)")
-			failed = True
+	guard_errors = (
+		checks.check_lfs_and_size(staged, staged=True)
+		+ checks.check_forbidden_sources(staged)
+		+ checks.check_asset_names(staged)
+	)
+	for err in guard_errors:
+		ui.error(err)
+		failed = True
 
+	for path in staged:
 		file_kind = formatting.kind(path)
 		if file_kind is None:
 			continue
 		tool = formatting.TOOL_FOR_KIND[file_kind]
 		if not proc.which(tool):
 			if tool not in missing_tools:
-				ui.warn(f"{tool} не знайдено — такі файли не перевіряються (./advent doctor)")
+				ui.error(f"{tool} не знайдено — встановіть його перед комітом (./advent doctor)")
 				missing_tools.add(tool)
+			failed = True
 			continue
 
-		staged = _staged_blob(path)
-		formatted = formatting.format_content(path, staged)
-		if formatted == staged:
+		staged_bytes = _staged_blob(path)
+		formatted = formatting.format_content(path, staged_bytes)
+		if formatted == staged_bytes:
 			continue
 		if _has_unstaged_changes(path):
 			ui.error(f"{path} не відформатовано і має незастейджені зміни. Виправ: ./advent format {path}")
@@ -87,17 +88,19 @@ def commit_msg(message_file: str) -> int:
 		return 0  # git itself aborts empty commits
 	subject = content[0].rstrip()
 
-	if subject.startswith(_GIT_GENERATED):
-		return 0
+	# Block Co-Authored-By trailers on ALL commits, including merge/revert messages.
 	for line in content[1:]:
 		if _CO_AUTHOR_RE.match(line):
 			ui.error("трейлер «Co-Authored-By:» у комітах заборонений — авторство ведеться в AUTHORS.md")
 			print(f'  прибери рядок: "{line.strip()}"')
 			return 1
+
+	if subject.startswith(_GIT_GENERATED):
+		return 0
 	if not _SUBJECT_RE.match(subject):
 		ui.error("повідомлення коміту не відповідає формату:")
 		print()
-		print("    <тип>(<модуль>): <що зроблено, з малої літери, без крапки в кінці>")
+		print("    <тип>(<модуль>): <що зроблено, з малої літери (крім ADVENT PATCH), без крапки в кінці>")
 		print()
 		print(f"  типи:    {' | '.join(COMMIT_TYPES)}")
 		print("  приклад: feat(renderer): add swapchain recreation on window resize")
@@ -124,7 +127,11 @@ def run(args) -> int:
 
 
 def register(subparsers, common) -> None:
-	parser = add_command(subparsers, common, "hook", help=None, description="Логіка git-хуків (викликається з .githooks/).")
+	parser = add_command(
+		subparsers, common, "hook",
+		help=None,
+		description="Логіка git-хуків (викликається з .githooks/).",
+	)
 	parser.add_argument("name", choices=("pre-commit", "commit-msg"))
 	parser.add_argument("args", nargs="*")
 	parser.set_defaults(func=run)

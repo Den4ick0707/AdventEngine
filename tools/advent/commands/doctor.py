@@ -34,8 +34,11 @@ TOOLS: List[Tool] = [
 	Tool("doxygen", "документація", False, (1, 10)),
 	Tool("dot", "діаграми в документації", False, version_args=("-V",)),
 	Tool("vulkaninfo", "діагностика Vulkan", False, version_args=("--summary",)),
+	Tool("uv", "керування фіксованими інструментами Python", False),
 	Tool("gh", "CI та GitHub з командного рядка", False),
 ]
+if host.current_platform() == "linux":
+	TOOLS.insert(10, Tool("mold", "швидкий лінкер (Linux)", False))
 
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 
@@ -50,12 +53,37 @@ def _version(tool: Tool) -> Optional[Tuple[int, ...]]:
 	return tuple(int(part) for part in match.groups() if part is not None)
 
 
+def _compiler_version(compiler: str) -> Optional[Tuple[int, ...]]:
+	text = proc.capture_text([compiler, "--version"])
+	if text is None:
+		return None
+	match = _VERSION_RE.search(text)
+	if not match:
+		return None
+	return tuple(int(part) for part in match.groups() if part is not None)
+
+
 def _compiler() -> Tuple[bool, str]:
 	plat = host.current_platform()
 	candidates = {"linux": ["g++", "clang++"], "macos": ["clang++"], "windows": ["cl", "clang-cl", "clang++"]}
 	found = [c for c in candidates.get(plat, ["c++"]) if proc.which(c)]
 	if found:
-		return True, ", ".join(found)
+		details: List[str] = []
+		ok = True
+		min_versions = {"g++": (14,), "clang++": (18,)}
+		for comp in found:
+			ver = _compiler_version(comp)
+			if ver:
+				ver_str = ".".join(map(str, ver[:2]))
+				need = min_versions.get(comp) if plat == "linux" else None
+				if need and ver < need:
+					details.append(f"{comp} {ver_str} (потрібна {need[0]}+)")
+					ok = False
+				else:
+					details.append(f"{comp} {ver_str}")
+			else:
+				details.append(comp)
+		return ok, ", ".join(details)
 	if plat == "windows":
 		# cl.exe is only in PATH inside a "Developer PowerShell"; look for a Visual Studio install instead.
 		vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -72,6 +100,13 @@ def check_tools(show_optional: bool = True) -> bool:
 		if not tool.required and not show_optional:
 			continue
 		path = proc.which(tool.name)
+		if tool.name == "ccache" and path is None:
+			alt = proc.which("sccache")
+			if alt is not None:
+				ver = _version(Tool("sccache", tool.purpose, False))
+				ver_text = ".".join(map(str, ver)) if ver else "?"
+				print(f"{ui.green('✓')} {'sccache':<14} {ver_text}")
+				continue
 		label = f"{tool.name:<14}"
 		if path is None:
 			mark = ui.red("✗") if tool.required else ui.yellow("–")
@@ -133,8 +168,11 @@ def _check_vulkan() -> None:
 	api = re.search(r"Vulkan Instance Version:\s*([\d.]+)", text)
 	gpus = re.findall(r"deviceName\s*=\s*(.+)", text)
 	ui.ok(f"Vulkan {api.group(1) if api else '?'}")
-	for gpu in gpus:
-		ui.hint(f"GPU: {gpu.strip()}")
+	if gpus:
+		for gpu in gpus:
+			ui.hint(f"GPU: {gpu.strip()}")
+	else:
+		ui.warn("GPU з підтримкою Vulkan не знайдено")
 	if "VK_LAYER_KHRONOS_validation" in text:
 		ui.ok("VK_LAYER_KHRONOS_validation доступний")
 	else:

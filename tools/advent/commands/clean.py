@@ -21,15 +21,27 @@ def _remove(path: Path) -> None:
 	ui.ok(f"видалено {relative}")
 
 
+def _prune_compile_commands_link() -> None:
+	link = presets.COMPILE_COMMANDS_LINK
+	if link.is_symlink() and not link.exists():
+		if proc.dry_run:
+			print(ui.dim("[dry-run] ") + "буде видалено бите посилання: compile_commands.json")
+			return
+		link.unlink()
+		ui.ok("видалено бите посилання compile_commands.json")
+
+
 def run(args) -> int:
 	if args.all:
 		_remove(presets.BUILD_ROOT)
+		_prune_compile_commands_link()
 		return 0
 	if args.docs:
 		_remove(presets.DOCS_DIR)
 		_remove(presets.BUILD_ROOT / "docs-gen")
 		return 0
 	_remove(presets.build_dir(presets.preset_from_args(args)))
+	_prune_compile_commands_link()
 	return 0
 
 

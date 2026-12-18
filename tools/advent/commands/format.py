@@ -33,9 +33,28 @@ def _changed_files() -> List[str]:
 	return files
 
 
+def _resolve_input_files(raw_paths: List[str]) -> List[str]:
+	resolved: List[str] = []
+	for raw in raw_paths:
+		candidate = Path(raw).resolve()
+		if not candidate.exists():
+			raise ui.AdventError(f"файл або папка не знайдено: {raw}")
+		try:
+			candidate.relative_to(proc.ROOT)
+		except ValueError:
+			raise ui.AdventError(f"шлях поза межами репозиторію: {raw}") from None
+		if candidate.is_dir():
+			for child in sorted(candidate.rglob("*")):
+				if child.is_file():
+					resolved.append(child.relative_to(proc.ROOT).as_posix())
+		else:
+			resolved.append(candidate.relative_to(proc.ROOT).as_posix())
+	return resolved
+
+
 def run(args) -> int:
 	if args.files:
-		files = [str(Path(f).resolve().relative_to(proc.ROOT)).replace("\\", "/") for f in args.files]
+		files = _resolve_input_files(args.files)
 	elif args.changed:
 		files = _changed_files()
 	else:

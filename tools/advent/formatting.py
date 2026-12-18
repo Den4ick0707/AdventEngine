@@ -45,7 +45,11 @@ def format_content(path: str, content: bytes) -> bytes:
 	if result.returncode != 0:
 		message = result.stderr.decode("utf-8", errors="replace").strip()
 		raise ui.AdventError(f"{TOOL_FOR_KIND[file_kind]} не зміг обробити {path}: {message}")
+	output = result.stdout
+	# cmake-format may emit CRLF on Windows while the repo stores LF.
+	if file_kind == "cmake":
+		output = output.replace(b"\r\n", b"\n")
 	# Safety net: never replace a non-empty file with nothing.
-	if content.strip() and not result.stdout.strip():
+	if content.strip() and not output.strip():
 		raise ui.AdventError(f"{TOOL_FOR_KIND[file_kind]} повернув порожній результат для {path}, файл не змінено")
-	return result.stdout
+	return output
