@@ -34,8 +34,8 @@ endif()
 
 | Що | Правило | Приклад |
 |---|---|---|
-| Таргети | `advent_` + `snake_case` | `advent_engine`, `advent_sandbox`, `advent_tests` |
-| Аліаси таргетів (для підключення) | `Advent::` + `PascalCase` | `Advent::Engine` |
+| Цілі | `advent_` + `snake_case` | `advent_engine`, `advent_sandbox`, `advent_tests` |
+| Аліаси цілей (для підключення) | `Advent::` + `PascalCase` | `Advent::Engine` |
 | Опції (`option`) і кеш-змінні | `ADVENT_` + `UPPER_CASE` | `ADVENT_BUILD_TESTS`, `ADVENT_SANITIZERS` |
 | Власні функції та макроси | `advent_` + `snake_case` | `advent_add_shaders()` |
 | Локальні змінні у функціях | `_` + `snake_case` | `_shader_output_dir` |
@@ -46,14 +46,15 @@ endif()
 
 ## 3. Правила
 
-- **Лише «target-based» CMake.** Усе налаштовується на таргеті:
+- **Лише «target-based» CMake.** Усе налаштовується на цілі:
   `target_include_directories`, `target_compile_definitions`, `target_compile_options`, `target_link_libraries`.
   **Не використовувати** глобальні `include_directories()`, `add_definitions()`, `link_libraries()`,
   `set(CMAKE_CXX_FLAGS ...)`.
 - **`PUBLIC` / `PRIVATE` / `INTERFACE` — завжди явно.** `PUBLIC` — лише якщо це потрібно тим, хто підключає
-  таргет (наприклад, заголовки GLM використовуються в публічних заголовках рушія).
-- **Список вихідних файлів — явно**, без `file(GLOB ...)`. Так CMake гарантовано помічає новий файл,
+  ціль (наприклад, заголовки GLM використовуються в публічних заголовках рушія).
+- **Список вихідних файлів C++ — явно**, без `file(GLOB ...)`. Так CMake гарантовано помічає новий файл,
   а в diff видно, що файл додано. Для автосортування списку можна поставити `# cmake-format: sortable`.
+  (Єдиний виняток — `file(GLOB_RECURSE ... CONFIGURE_DEPENDS)` для GLSL-шейдерів у кореневому `CMakeLists.txt`.)
 - **Кожна папка з кодом має свій `CMakeLists.txt`**; корінь лише підключає їх через `add_subdirectory`.
 - **Повторювана логіка — у функції в `cmake/`**, а не копіюванням.
 - **Сторонні бібліотеки** — `add_subdirectory(vendor/<lib> EXCLUDE_FROM_ALL SYSTEM)`

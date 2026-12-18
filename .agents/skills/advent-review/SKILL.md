@@ -13,8 +13,8 @@ Read `docs/GitWorkflow.md`, `docs/style/Cpp.md`, and `.github/pull_request_templ
 ## Audit Checklist
 
 1. **Architecture & API boundaries (`docs/Architecture.md`, `docs/Libraries.md`):**
-   - Zero raw `Vulkan`, `volk`, `VMA`, or `GLFW` includes/types in `engine/include/advent/`.
-   - No `throw` statements in `engine/`; expected errors return `[[nodiscard]] std::expected<T, Error>`.
+   - Zero raw `Vulkan`, `volk`, `VMA`, `GLFW`, `stb_image`, or relative `vendor/` includes/types in `engine/include/advent/`.
+   - No `throw` statements in `engine/`; expected errors return `[[nodiscard]] std::expected<T, advent::core::Error>` (Phase 1).
    - `editor/` or sandbox-only code does not leak into `advent_engine`.
 2. **Cross-platform C++23 safety (`docs/Building.md`, `docs/decisions/0003-target-platforms.md`):**
    - Explicit STL includes (no Linux/libstdc++ transitive assumptions that break MSVC or Apple Clang).

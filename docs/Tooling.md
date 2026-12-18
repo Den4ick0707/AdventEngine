@@ -34,7 +34,7 @@ cd AdventEngine
 | MoltenVK | Запуск Vulkan на macOS | Лише macOS |
 
 > **Одна мажорна версія `clang-format` у всіх (23.x).** Різні версії можуть форматувати трохи по-різному —
-> тоді хук у одного учасника «переформатовує» код іншого. Встановлюйте `clang-format` через `uv`
+> тоді хук у одного учасника «переформатовує» код іншого. Встановлюй `clang-format` через `uv`
 > (`uv tool install "clang-format==23.*"`): так Linux, macOS, Windows і CI використовують ідентичний бінарник.
 > `./advent` ставить `~/.local/bin` на початок `PATH`, тому зафіксована версія автоматично має пріоритет над системною.
 
@@ -51,6 +51,7 @@ uv tool install "cmakelang[YAML]==0.6.13"
 ```bash
 sudo apt install python3 git git-lfs cmake ninja-build g++-14 clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
   libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols ccache doxygen graphviz
+curl -LsSf https://astral.sh/uv/install.sh | sh
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
@@ -63,7 +64,7 @@ uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
 `clang-tidy` і `clangd` входять до `llvm` (шлях `$(brew --prefix llvm)/bin`, хуки знаходять його самі).
-На Apple Silicon Homebrew ставить бібліотеки в `/opt/homebrew/lib/`; для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) та гарантованого пошуку `libvulkan.dylib` без `DYLD_FALLBACK_LIBRARY_PATH` встановіть [Vulkan SDK](https://vulkan.lunarg.com/).
+На Apple Silicon Homebrew ставить бібліотеки в `/opt/homebrew/lib/`; для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) та гарантованого пошуку `libvulkan.dylib` без `DYLD_FALLBACK_LIBRARY_PATH` встанови [Vulkan SDK](https://vulkan.lunarg.com/).
 
 **Windows** ([winget](https://learn.microsoft.com/windows/package-manager/))
 ```powershell
@@ -72,9 +73,10 @@ uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
 Компілятор — Visual Studio 2022 (workload «Desktop development with C++»).
+Для симлінка `.claude/skills` увімкни Developer Mode у Windows та `git config --global core.symlinks true` (інакше агенти мають читати скіли напряму з `.agents/skills/`).
 
-> `uv` — менеджер Python-інструментів, ставить cmake-format в ізольоване середовище.
-> Альтернатива — `pipx install "cmakelang[YAML]"`.
+> `uv` — менеджер Python-інструментів, ставить `clang-format==23.*` і `cmakelang[YAML]==0.6.13` в ізольовані середовища.
+> Альтернатива — `pipx install "clang-format==23.*"` та `pipx install "cmakelang[YAML]==0.6.13"`.
 
 ## 3. Git-хуки
 
@@ -84,8 +86,8 @@ uv tool install "cmakelang[YAML]==0.6.13"
 
 | Хук | Що робить |
 |---|---|
-| `pre-commit` | Форматує C++ і CMake файли (блокує коміт, якщо `clang-format` або `cmake-format` не встановлено). Якщо файл частково застейджений — зупиняє коміт з підказкою. Перевіряє LFS-pointerи (блокує сирі бінарники в обхід LFS і файли > 5 МБ), забороняє вихідники (`.blend`, `.psd`, `.kra`, `.spp`) і вимагає `snake_case` у папках ресурсів |
-| `commit-msg` | Перевіряє формат Conventional Commits (див. [GitWorkflow.md](GitWorkflow.md)) |
+| `pre-commit` | Перевіряє LFS-вказівники (блокує сирі бінарники поза LFS і файли > 5 МБ), забороняє вихідники (`.blend`, `.psd`, `.kra`, `.spp`), вимагає `snake_case` у папках ресурсів і перевіряє межі `engine/` (без `throw` і приватних заголовків у публічному API). Форматує застейджені C++ і CMake файли (блокує коміт, якщо бракує форматерів або файл частково застейджений) |
+| `commit-msg` | Перевіряє формат Conventional Commits (ліміт заголовка 100 символів, бажано до 72) та блокує `Co-Authored-By:` і AI-атрибуцію на всіх комітах включно з merge (див. [GitWorkflow.md](GitWorkflow.md)) |
 | `pre-push`, `post-checkout`, `post-commit`, `post-merge` | Службові хуки Git LFS |
 
 Хуки працюють і з GUI-клієнтів (Xcode, Fork, GitKraken). Код у `vendor/` і шаблони в `tools/advent/templates/`
@@ -102,9 +104,9 @@ CI перевіряє те саме, тож пропущене форматув�
 
 Усі редактори автоматично отримують базові налаштування (таби, LF, UTF-8) з `.editorconfig`.
 
-Для автодоповнення та переходів по коду clangd потрібен `compile_commands.json`. Його генерує CMake,
+Для автодоповнення та навігації кодом clangd потрібен `compile_commands.json`. Його генерує CMake,
 а `./advent ide nvim` кладе посилання на нього в корінь репозиторію. Після цього `./advent build` з іншим
-пресетом (наприклад, `--compiler=clang`) сам переводить посилання на нього.
+пресетом сам оновлює посилання (а якщо активне `-clang-` посилання — захищає його від перезапису GCC/ASan-збіркою).
 
 ### Neovim
 
@@ -145,6 +147,13 @@ require("conform").setup({
   Settings → Text Editing → Indentation: *Prefer indent using: Tabs*, *Tab width: 4*, *Indent width: 4*.
 - **clang-format у Xcode не вбудований.** Форматування робить `pre-commit`-хук під час коміту —
   і з термінала, і з вікна Source Control у Xcode. Відформатувати вручну: `./advent format`.
-- **clang-tidy** у Xcode теж немає — його попередження видно в CI або через `clang-tidy` у терміналі.
+- **clang-tidy** у Xcode теж немає — його попередження видно в CI або через `./advent lint` у терміналі.
 - Шаблон коміту `.gitmessage` Xcode не показує, але `commit-msg`-хук усе одно перевіряє формат повідомлення.
-- Для запуску Vulkan потрібен MoltenVK (`brew install molten-vk`).
+- Для запуску Vulkan потрібні loader і MoltenVK (`brew install vulkan-loader molten-vk`).
+
+## 6. ШІ-агенти
+
+Інструкції для ШІ-агентів живуть у `AGENTS.md` (плюс `engine/AGENTS.md`, `tools/AGENTS.md`),
+`CLAUDE.md` і `.claude/settings.json` (вимкнена AI-атрибуція та базові `permissions.deny`). Спільні
+проєктні скіли — у `.agents/skills/` (симлінк `.claude/skills/`), аудовані зовнішні — у
+`.agents/external-skills/`. Рішення — [ADR 0012](decisions/0012-ai-agents-and-skills.md).

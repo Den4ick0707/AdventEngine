@@ -6,7 +6,7 @@ This directory holds **third-party open-source skills**, intentionally placed **
 
 | Skill | Upstream source | Pinned commit | Upstream date | License | Audited | Notes |
 |---|---|---|---|---|---|---|
-| `systematic-debugging` | [obra/superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-12 | MIT ([license](licenses/LICENSE-superpowers.txt)) | 2026-12-15 | Markdown only (`SKILL.md`, `root-cause-tracing.md`, `defense-in-depth.md`); shell/TS scripts omitted |
+| `systematic-debugging` | [obra/superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-12 | MIT ([license](licenses/LICENSE-superpowers.txt)) | 2026-12-15 | Markdown only (`SKILL.md`, `root-cause-tracing.md`, `defense-in-depth.md`); shell/TS scripts and `condition-based-waiting.md` omitted (annotated `not vendored`) |
 | `verification-before-completion` | [obra/superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-12 | MIT ([license](licenses/LICENSE-superpowers.txt)) | 2026-12-15 | Evidence-before-claims gate; mapped to `./advent` commands |
 | `test-driven-development` | [obra/superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-12 | MIT ([license](licenses/LICENSE-superpowers.txt)) | 2026-12-15 | Adapted to `doctest` (`./advent test`) for pure CPU logic; GPU code excluded per `docs/style/Tests.md` |
 | `receiving-code-review` | [obra/superpowers](https://github.com/obra/superpowers) | `522986d` | 2026-12-12 | MIT ([license](licenses/LICENSE-superpowers.txt)) | 2026-12-15 | Technical verification of review feedback |

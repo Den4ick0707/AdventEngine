@@ -13,7 +13,7 @@
 | Класи, структури | `PascalCase` | `VulkanDevice` |
 | Інтерфейси (абстрактні класи без даних) | `I` + `PascalCase` | `IRenderer` |
 | `enum class` та його значення | `PascalCase` | `KeyCode::Escape` |
-| Псевдоніми типів (`using`) | `PascalCase` | `using EntityId = uint32_t;` |
+| Псевдоніми типів (`using`) | `PascalCase` | `using EntityId = std::uint32_t;` |
 | Шаблонні параметри, концепти | `PascalCase` | `template<typename T, typename Allocator>` |
 | Функції, методи | `camelCase` | `createSwapchain()` |
 | Локальні змінні, параметри | `camelCase` | `imageIndex` |
@@ -58,17 +58,20 @@
 clang-format сортує й групує їх автоматично. Групи, розділені порожнім рядком:
 
 ```cpp
-#include "advent/renderer/VulkanDevice.hpp" // 0. власний заголовок цього .cpp
+#include "advent/renderer/VulkanDevice.hpp" // 0. own header of this .cpp
 
-#include "advent/core/Log.hpp"              // 1. публічні заголовки рушія
+#include "advent/core/Log.hpp"              // 1. public engine headers
 
-#include "InternalHelpers.hpp"              // 2. приватні заголовки рушія
+#include "InternalHelpers.hpp"              // 2. private engine headers
 
-#include <GLFW/glfw3.h>                     // 3. бібліотеки з vendor/
-#include <volk.h>
+#include <volk.h>                           // 3. volk / vulkan (must precede GLFW & VMA)
 
-#include <cstdint>                          // 4. стандартна бібліотека
+#include <GLFW/glfw3.h>                     // 4. other vendor/ libraries
+
+#include <cstdint>                          // 5. standard library
 #include <vector>
+
+#include <unistd.h>                         // 6. system/platform headers
 ```
 
 Заголовки рушія завжди підключаємо **повним шляхом** від `advent/`, у лапках.
@@ -106,6 +109,8 @@ public:
 
 	RenderTarget(const RenderTarget&) = delete;
 	RenderTarget& operator=(const RenderTarget&) = delete;
+	RenderTarget(RenderTarget&&) = delete;
+	RenderTarget& operator=(RenderTarget&&) = delete;
 
 	/// @brief Target width in pixels.
 	[[nodiscard]] std::uint32_t width() const { return m_width; }
@@ -160,7 +165,7 @@ private:
 та Apple Clang.
 
 - **`auto`** — коли тип очевидний із правої частини або занадто довгий (ітератори, лямбди). Не для
-  простих чисел: `uint32_t count = 0;`, а не `auto count = 0u;`.
+  простих чисел: `std::uint32_t count = 0;`, а не `auto count = 0u;`.
 - **Власність:** `std::unique_ptr` за замовчуванням, `std::shared_ptr` — лише коли власність справді спільна.
   Сирий вказівник `T*` означає «не володію, може бути null»; посилання `T&` — «не володію, не null».
 - **Обробка помилок:** для очікуваних помилок (файл не знайдено, шейдер не скомпілювався) —
@@ -179,8 +184,8 @@ private:
 
 | Інструмент | Що робить | Як запустити |
 |---|---|---|
-| clang-format | Форматування | Автоматично при збереженні в IDE, або `clang-format -i <файл>` |
-| clang-tidy | Назви, баги, сучасний C++ | Автоматично в IDE через clangd, або `clang-tidy -p build/<preset> <файл>` |
+| clang-format | Форматування | `./advent format` (або автоматично в IDE та `pre-commit`) |
+| clang-tidy | Назви, баги, сучасний C++ | `./advent lint` (або автоматично в IDE через clangd) |
 | `.editorconfig` | Таби, кінці рядків, кодування для будь-якого редактора | Автоматично в IDE |
 
 У CI та `./advent check` попередження `clang-tidy` уже є помилками (`--warnings-as-errors`).

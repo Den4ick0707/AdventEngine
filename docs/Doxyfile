@@ -1,6 +1,7 @@
 # AdventEngine — Doxygen configuration.
-# Run from the repository root:   doxygen docs/Doxyfile
-# Output: build/docs/index.html
+# Prefer running via `./advent docs` (or `--strict`): it sets PROJECT_NUMBER, generates
+# advent/core/Version.hpp, wipes stale HTML, and auto-detects Graphviz (`dot`).
+# Standalone `doxygen docs/Doxyfile` omits PROJECT_NUMBER and generated Version.hpp.
 # Only non-default settings are listed; see `doxygen -g` for the full reference.
 
 #---------------------------------------------------------------------------
@@ -24,7 +25,8 @@ INPUT                  = README.md \
                          vendor/README.md
 FILE_PATTERNS          = *.hpp *.md
 RECURSIVE              = YES
-EXCLUDE                = docs/templates
+EXCLUDE                = docs/templates \
+                         docs/.obsidian
 EXCLUDE_PATTERNS       = */vendor/*/*
 INPUT_ENCODING         = UTF-8
 USE_MDFILE_AS_MAINPAGE = ./README.md

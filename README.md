@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Den4ick0707/AdventEngine/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Den4ick0707/AdventEngine/actions/workflows/ci.yml)
 [![Docs](https://github.com/Den4ick0707/AdventEngine/actions/workflows/docs.yml/badge.svg?branch=dev)](https://den4ick0707.github.io/AdventEngine/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Den4ick0707/AdventEngine/blob/dev/LICENSE)
 
 Кросплатформний ігровий рушій на **C++23** і **Vulkan** для Linux, macOS та Windows.
 
