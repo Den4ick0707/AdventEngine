@@ -49,7 +49,7 @@ uv tool install "cmakelang[YAML]==0.6.13"
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install python3 git git-lfs cmake ninja-build clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
+sudo apt install python3 git git-lfs cmake ninja-build g++-14 clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
   libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols ccache doxygen graphviz
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"

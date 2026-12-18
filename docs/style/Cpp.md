@@ -95,30 +95,30 @@ clang-format сортує й групує їх автоматично. Груп�
 
 namespace advent::renderer {
 
-constexpr uint32_t kMaxFramesInFlight = 2;
+constexpr std::uint32_t kMaxFramesInFlight = 2;
 
-/// @brief Logical Vulkan device and its queues.
+/// @brief Tracks dimensions and lifecycle state of a render target.
 /// @ingroup Renderer
-class VulkanDevice {
+class RenderTarget {
 public:
-	explicit VulkanDevice(VkInstance instance);
-	~VulkanDevice();
+	explicit RenderTarget(std::uint32_t width, std::uint32_t height);
+	~RenderTarget();
 
-	VulkanDevice(const VulkanDevice&) = delete;
-	VulkanDevice& operator=(const VulkanDevice&) = delete;
+	RenderTarget(const RenderTarget&) = delete;
+	RenderTarget& operator=(const RenderTarget&) = delete;
 
-	/// @brief Raw Vulkan handle.
-	[[nodiscard]] VkDevice handle() const { return m_device; }
+	/// @brief Target width in pixels.
+	[[nodiscard]] std::uint32_t width() const { return m_width; }
 
-	/// @brief Blocks until the GPU has finished all submitted work.
-	/// @note Expensive; never call it every frame.
-	void waitIdle();
+	/// @brief Resizes the target to new pixel dimensions.
+	/// @note Recreates GPU-side attachments on the next frame.
+	void resize(std::uint32_t width, std::uint32_t height);
 
 private:
-	VkDevice m_device = VK_NULL_HANDLE; ///< Device handle.
-	uint32_t m_frameIndex = 0;          ///< Current frame in flight.
+	std::uint32_t m_width = 0;  ///< Current width in pixels.
+	std::uint32_t m_height = 0; ///< Current height in pixels.
 
-	static uint32_t s_deviceCount;
+	static std::uint32_t s_targetCount;
 };
 
 } // namespace advent::renderer
