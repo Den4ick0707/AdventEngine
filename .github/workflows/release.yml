@@ -80,7 +80,18 @@ jobs:
           TAG: ${{ github.ref_name }}
         shell: bash
         run: |
-          python3 - <<'PY'
+          PYTHON=""
+          for candidate in python3 python; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+              PYTHON="$candidate"
+              break
+            fi
+          done
+          if [ -z "$PYTHON" ]; then
+            echo "::error::Python 3 not found"
+            exit 1
+          fi
+          "$PYTHON" - <<'PY'
           import os, re, sys
           from pathlib import Path
 
@@ -135,7 +146,18 @@ jobs:
           ARCHIVE: ${{ matrix.archive }}
         shell: bash
         run: |
-          python3 - <<'PY'
+          PYTHON=""
+          for candidate in python3 python; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+              PYTHON="$candidate"
+              break
+            fi
+          done
+          if [ -z "$PYTHON" ]; then
+            echo "::error::Python 3 not found"
+            exit 1
+          fi
+          "$PYTHON" - <<'PY'
           import os, shutil, tarfile, zipfile
           from pathlib import Path
 
@@ -181,9 +203,10 @@ jobs:
           chunks = ["AdventEngine Third-Party Licenses\n=================================\n"]
           for name, rel in third_party:
               path = root / rel
-              if path.is_file():
-                  text = path.read_text(encoding="utf-8", errors="replace").strip()
-                  chunks.append(f"\n--- {name} ({rel}) ---\n\n{text}\n")
+              if not path.is_file():
+                  raise FileNotFoundError(f"Missing required license file for {name}: {rel}")
+              text = path.read_text(encoding="utf-8", errors="replace").strip()
+              chunks.append(f"\n--- {name} ({rel}) ---\n\n{text}\n")
           (stage / "THIRD_PARTY_LICENSES.txt").write_text("\n".join(chunks), encoding="utf-8")
 
           out_dir = root / "dist"
@@ -196,7 +219,7 @@ jobs:
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
                   for file in sorted(stage.rglob("*")):
                       if file.is_file():
-                          zf.write(file, arcname=str(Path(pkg_name) / file.relative_to(stage)))
+                          zf.write(file, arcname=(Path(pkg_name) / file.relative_to(stage)).as_posix())
           print(f"Created {archive_path}")
           PY
 
