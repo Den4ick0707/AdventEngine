@@ -60,8 +60,8 @@ function(advent_add_shaders target)
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g> -I
-					${_arg_BASE_DIR} -MD -MF ${_output}.d -o ${_output} ${_source}
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Release>,-O,-g> -I ${_arg_BASE_DIR} -MD -MF
+					${_output}.d -o ${_output} ${_source}
 				MAIN_DEPENDENCY ${_source}
 				DEPFILE ${_output}.d
 				COMMENT "GLSL ${_rel}"
@@ -72,8 +72,8 @@ function(advent_add_shaders target)
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g> -I
-					${_arg_BASE_DIR} -o ${_output} ${_source}
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Release>,-O,-g> -I ${_arg_BASE_DIR} -o
+					${_output} ${_source}
 				MAIN_DEPENDENCY ${_source}
 				COMMENT "GLSL ${_rel}"
 				VERBATIM
