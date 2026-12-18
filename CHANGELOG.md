@@ -22,6 +22,11 @@
 
 ### Виправлено
 
+- `cmake/Shaders.cmake`: замінено пару генераторних виразів `$<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g>` на `$<IF:$<CONFIG:Release>,-O,-g>`, що усуває передавання порожнього аргументу `""` у `glslc` на всіх конфігураціях і генераторах.
+- `advent::core::vulkanLoaderVersion()` тепер потокобезпечна і повертає `std::nullopt` при нульовій версії loader'а; у `apps/sandbox/src/Main.cpp` і шаблоні `AppMain.cpp` додано захист від `argc <= 0` і `nullptr` перед `subspan(1)`.
+- `./advent changelog` тепер знаходить останній релізний тег на гілці `dev` (fallback на `git tag --list`), `./advent build` скидає закешований `ADVENT_WARNINGS_AS_ERRORS=ON`, `./advent shaders` переконфігуровує CMake після встановлення `glslc`, а `./advent doctor` коректно перевіряє версію MSVC (`cl`) і не падає через старий додатковий компілятор на Linux.
+- `./advent lint`, `./advent format`, guards у `tools/advent/checks.py` (незастейджений розмір файлів, якорі `_` і дублікати заголовків, title у Markdown-посиланнях, папки для спеціальних імен ресурсів, ширший список заборонених заголовків) та `advent` (перевірка працездатності `python3` у Git Bash) стали надійнішими.
+- `.github/workflows/release.yml`: надійний пошук Python на Windows, обов'язкова перевірка наявності всіх файлів ліцензій і POSIX-шляхи у `.zip`; розширено LFS-правила для `tests/data/` у `.gitattributes` та синхронізовано приклади в `docs/style/Cpp.md`, `docs/style/CMake.md` і `docs/Tooling.md`.
 - `advent::core::vulkanLoaderVersion()` більше не викликає `volkFinalize()`, якщо `volk` уже ініціалізовано рендерером.
 - `./advent ide xcode` тепер завжди перегенерує `.xcodeproj`, `./advent setup` використовує `git lfs install --local --skip-repo`, `./advent clean` прибирає битий симлінк `compile_commands.json`, а `./advent docs` точно парсить версію з `project(AdventEngine ...)`.
 - Усунено конфлікт `OUTPUT_DIR` шейдерів у multi-config генераторах, додано перевірку версії CMake для `DEPFILE`, нормалізацію CRLF для `cmake-format` на Windows, захист `compile_commands.json` від перезапису GCC-пресетом та виправлено порядок приватних заголовків у `.clang-format`.

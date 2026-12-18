@@ -8,6 +8,7 @@
 #include <volk.h>
 
 #include <cstdint>
+#include <mutex>
 
 namespace advent::core {
 
@@ -75,15 +76,22 @@ std::vector<LibraryInfo> libraries() {
 }
 
 std::optional<std::string> vulkanLoaderVersion() {
+	static std::mutex probeMutex;
+	const std::scoped_lock lock(probeMutex);
+
 	// Never finalize volk if the renderer has already loaded Vulkan function pointers.
 	if (vkGetInstanceProcAddr != nullptr) {
-		return vulkanVersionString(volkGetInstanceVersion());
+		const std::uint32_t version = volkGetInstanceVersion();
+		return version != 0 ? std::optional<std::string>(vulkanVersionString(version)) : std::nullopt;
 	}
 	if (volkInitialize() != VK_SUCCESS) {
 		return std::nullopt;
 	}
 	const std::uint32_t version = volkGetInstanceVersion();
 	volkFinalize();
+	if (version == 0) {
+		return std::nullopt;
+	}
 	return vulkanVersionString(version);
 }
 

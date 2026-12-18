@@ -10,10 +10,10 @@ from advent.cli import add_command
 
 
 def _project_files() -> List[str]:
-	text = proc.capture_text(["git", "ls-files", "--cached", "--others", "--exclude-standard"])
+	text = proc.capture_text(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
 	if text is None:
 		raise ui.AdventError("не вдалося отримати список файлів з git")
-	return [line for line in text.splitlines() if line]
+	return [entry for entry in text.split("\0") if entry]
 
 
 def _changed_files() -> List[str]:

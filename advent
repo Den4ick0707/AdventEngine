@@ -8,11 +8,11 @@ main="$root/tools/advent/__main__.py"
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 for candidate in python3 python; do
-	if command -v "$candidate" >/dev/null 2>&1; then
+	if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
 		exec "$candidate" "$main" "$@"
 	fi
 done
-if command -v py >/dev/null 2>&1; then
+if command -v py >/dev/null 2>&1 && py -3 --version >/dev/null 2>&1; then
 	exec py -3 "$main" "$@"
 fi
 

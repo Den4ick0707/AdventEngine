@@ -23,7 +23,7 @@ add_library(
 )
 add_library(Advent::Engine ALIAS advent_engine)
 
-target_link_libraries(advent_engine PUBLIC glm::glm PRIVATE volk)
+target_link_libraries(advent_engine PUBLIC glm::glm PRIVATE volk::volk)
 
 if(ADVENT_BUILD_TESTS)
 	add_subdirectory(tests)
@@ -36,8 +36,8 @@ endif()
 |---|---|---|
 | Таргети | `advent_` + `snake_case` | `advent_engine`, `advent_sandbox`, `advent_tests` |
 | Аліаси таргетів (для підключення) | `Advent::` + `PascalCase` | `Advent::Engine` |
-| Опції (`option`) і кеш-змінні | `ADVENT_` + `UPPER_CASE` | `ADVENT_BUILD_TESTS`, `ADVENT_ENABLE_ASAN` |
-| Власні функції та макроси | `advent_` + `snake_case` | `advent_compile_shaders()` |
+| Опції (`option`) і кеш-змінні | `ADVENT_` + `UPPER_CASE` | `ADVENT_BUILD_TESTS`, `ADVENT_SANITIZERS` |
+| Власні функції та макроси | `advent_` + `snake_case` | `advent_add_shaders()` |
 | Локальні змінні у функціях | `_` + `snake_case` | `_shader_output_dir` |
 | Файли модулів | `PascalCase.cmake` | `cmake/CompilerWarnings.cmake` |
 

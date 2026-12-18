@@ -61,10 +61,11 @@ class ChecksTests(unittest.TestCase):
 			"engine_resource/textures/Stone.png",
 			"engine_resource/textures/my file.png",
 			"engine_resource/BadFolder/rock.glb",
+			"engine_resource/BadFolder/README.md",
 			"apps/sandbox/assets/текстура.png",
 		]
 		errors = checks.check_asset_names(bad)
-		self.assertEqual(len(errors), 4)
+		self.assertEqual(len(errors), 5)
 
 	def test_engine_boundaries_blocks_private_headers_and_throw(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:
@@ -85,7 +86,10 @@ class ChecksTests(unittest.TestCase):
 				"#pragma once\n"
 				"#include <GLFW/glfw3.h>\n"
 				"#include <volk.h>\n"
-				"#include <vk_mem_alloc.h>\n",
+				"#include <vk_mem_alloc.h>\n"
+				"#include <vk_mem_alloc.hpp>\n"
+				"#include <stb_image_write.h>\n"
+				'#include "../vendor/foo/bar.h"\n',
 				encoding="utf-8",
 			)
 			(src / "Bad.cpp").write_text(
@@ -95,10 +99,13 @@ class ChecksTests(unittest.TestCase):
 			)
 
 			errors = checks.check_engine_boundaries(root)
-			self.assertEqual(len(errors), 4)
+			self.assertEqual(len(errors), 7)
 			self.assertTrue(any("Bad.hpp:2" in e for e in errors))
 			self.assertTrue(any("Bad.hpp:3" in e for e in errors))
 			self.assertTrue(any("Bad.hpp:4" in e for e in errors))
+			self.assertTrue(any("Bad.hpp:5" in e for e in errors))
+			self.assertTrue(any("Bad.hpp:6" in e for e in errors))
+			self.assertTrue(any("Bad.hpp:7" in e for e in errors))
 			self.assertTrue(any("Bad.cpp:2" in e for e in errors))
 
 	def test_markdown_links_and_anchors(self) -> None:
@@ -109,7 +116,11 @@ class ChecksTests(unittest.TestCase):
 			(docs_dir / "Guide.md").write_text(
 				"# Заголовок сторінки\n\n"
 				"## Перший розділ\n\n"
-				"Good [anchor](#перший-розділ) and [self](Guide.md).\n"
+				"## my_section\n\n"
+				"## Item\n\n"
+				"## Item\n\n"
+				"Good [anchor](#перший-розділ), [underscore](#my_section), [dup](#item-1), "
+				'[self](Guide.md "title").\n'
 				"Ignored inside `code [broken](missing.md)`.\n"
 				"```md\n[also ignored](missing2.md)\n```\n",
 				encoding="utf-8",
@@ -210,6 +221,17 @@ class DocsAndChangelogTests(unittest.TestCase):
 		all_groups = changelog.group_commits(commits, include_all=True)
 		self.assertIn("Інфраструктура", all_groups)
 
+	def test_latest_tag_falls_back_to_tag_list(self) -> None:
+		def fake_capture(cmd, cwd=None):
+			if cmd[:2] == ["git", "describe"]:
+				return None
+			if cmd[:3] == ["git", "tag", "--list"]:
+				return "v0.2.0\nv0.1.0\n"
+			return None
+
+		with mock.patch.object(proc, "capture_text", side_effect=fake_capture):
+			self.assertEqual(changelog._latest_tag(), "v0.2.0")
+
 
 class NewAndPresetTests(unittest.TestCase):
 	def test_slugify_ukrainian_and_custom_slug(self) -> None:
@@ -222,6 +244,27 @@ class NewAndPresetTests(unittest.TestCase):
 			self.assertEqual(presets.preset_name("debug"), "linux-debug")
 			self.assertEqual(presets.preset_name("release", "clang"), "linux-clang-release")
 			self.assertEqual(presets.preset_name("debug", "clang", sanitize=True), "linux-clang-asan")
+
+	def test_build_resets_cached_warnings_as_errors(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			build_root = Path(tmp)
+			preset_dir = build_root / "linux-debug"
+			preset_dir.mkdir()
+			(preset_dir / "CMakeCache.txt").write_text(
+				"ADVENT_WARNINGS_AS_ERRORS:BOOL=ON\n",
+				encoding="utf-8",
+			)
+			with mock.patch.object(presets, "BUILD_ROOT", build_root), \
+				mock.patch.object(proc, "require", return_value="cmake"), \
+				mock.patch.object(presets, "configure") as mock_configure, \
+				mock.patch.object(proc, "run"):
+				presets.build("linux-debug", [None], warnings_as_errors=False)
+				mock_configure.assert_called_once_with(
+					"linux-debug",
+					fresh=False,
+					force=True,
+					extra_args=("-DADVENT_WARNINGS_AS_ERRORS=OFF",),
+				)
 
 
 if __name__ == "__main__":

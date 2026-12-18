@@ -25,8 +25,17 @@ def _snapshot() -> Dict[str, float]:
 
 
 def run(args) -> int:
-	proc.require("glslc", "компіляція шейдерів")
+	glslc_path = proc.require("glslc", "компіляція шейдерів")
 	preset = presets.preset_from_args(args)
+	if not args.fresh and (presets.build_dir(preset) / "CMakeCache.txt").is_file():
+		cached_glslc = presets.cache_value(preset, "ADVENT_GLSLC")
+		cached_compile = presets.cache_value(preset, "ADVENT_COMPILE_SHADERS")
+		if not cached_glslc or cached_glslc == "ADVENT_GLSLC-NOTFOUND" or cached_compile == "OFF":
+			presets.configure(
+				preset,
+				force=True,
+				extra_args=("-DADVENT_COMPILE_SHADERS=ON", f"-DADVENT_GLSLC={glslc_path}"),
+			)
 	# A new or deleted shader changes the file list: re-run CMake's glob before building.
 	presets.build(preset, ["advent_shaders"], fresh=args.fresh)
 	output = presets.build_dir(preset) / "shaders"

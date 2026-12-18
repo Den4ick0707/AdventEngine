@@ -20,7 +20,7 @@ _SNAKE_CASE_DIR_RE = re.compile(r"^[a-z0-9_]+$")
 _SNAKE_CASE_FILE_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9]+)+$")
 
 _FORBIDDEN_PUBLIC_INCLUDE_RE = re.compile(
-	r'^\s*#\s*include\s*[<"](GLFW/|volk\.h|vulkan/|vk_mem_alloc\.h|stb_image\.h)',
+	r'^\s*#\s*include\s*[<"](GLFW/|volk\.h|vulkan/|vk_mem_alloc\.hp{0,2}|stb_[a-z0-9_]+\.h|(?:\.\./)*vendor/)',
 	re.MULTILINE,
 )
 _THROW_RE = re.compile(r"\bthrow\b")
@@ -86,7 +86,7 @@ def _strip_cpp_comments_and_strings(source: str, *, strip_strings: bool = True) 
 def _github_heading_slug(heading: str) -> str:
 	h = heading.strip().lower()
 	h = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", h)
-	h = h.replace("`", "").replace("*", "").replace("_", "")
+	h = h.replace("`", "").replace("*", "")
 	h = re.sub(r"[^\w\s-]", "", h, flags=re.UNICODE)
 	return re.sub(r"\s+", "-", h.strip())
 
@@ -98,6 +98,7 @@ def _is_lfs_pointer(data: bytes) -> bool:
 def check_lfs_and_size(paths: Sequence[str], *, staged: bool = False, cwd: Optional[Path] = None) -> List[str]:
 	"""Verifies LFS-tracked files store valid pointers in git and non-LFS files stay <= 5 MB."""
 	errors: List[str] = []
+	base = cwd or proc.ROOT
 	for raw in paths:
 		path = _normalize(raw)
 		if not path or path.startswith("vendor/"):
@@ -121,10 +122,22 @@ def check_lfs_and_size(paths: Sequence[str], *, staged: bool = False, cwd: Optio
 					f"{path}: має правило filter=lfs у .gitattributes, але в індексі немає LFS-pointer "
 					"(перевір git lfs status)"
 				)
-		elif size > MAX_FILE_BYTES:
-			errors.append(
-				f"{path}: {size // (1024 * 1024)} МБ і не в Git LFS (див. docs/style/Assets.md)"
-			)
+		else:
+			if size > MAX_FILE_BYTES:
+				errors.append(
+					f"{path}: {size // (1024 * 1024)} МБ і не в Git LFS (див. docs/style/Assets.md)"
+				)
+			elif not staged:
+				work_file = base / path
+				try:
+					disk_size = work_file.stat().st_size if work_file.is_file() else 0
+				except OSError:
+					disk_size = 0
+				if disk_size > MAX_FILE_BYTES:
+					errors.append(
+						f"{path}: {disk_size // (1024 * 1024)} МБ у робочому дереві і не в Git LFS "
+						"(див. docs/style/Assets.md)"
+					)
 	return errors
 
 
@@ -153,8 +166,6 @@ def check_asset_names(paths: Sequence[str]) -> List[str]:
 		if rel is None:
 			continue
 		p = PurePosixPath(rel)
-		if p.name in ALLOWED_ASSET_SPECIAL_NAMES:
-			continue
 		for part in p.parts[:-1]:
 			if not _SNAKE_CASE_DIR_RE.match(part):
 				errors.append(
@@ -162,6 +173,8 @@ def check_asset_names(paths: Sequence[str]) -> List[str]:
 					"(лише a-z, 0-9, _; див. docs/style/Assets.md)"
 				)
 				break
+		if p.name in ALLOWED_ASSET_SPECIAL_NAMES:
+			continue
 		if not _SNAKE_CASE_FILE_RE.match(p.name):
 			errors.append(
 				f"{path}: назва файлу «{p.name}» має бути у форматі snake_case "
@@ -241,7 +254,15 @@ def check_markdown_links(root: Path = proc.ROOT) -> List[str]:
 		if resolved not in anchors_cache:
 			txt = resolved.read_text(encoding="utf-8", errors="replace")
 			cleaned = _FENCED_BLOCK_RE.sub("", txt)
-			anchors_cache[resolved] = {_github_heading_slug(m.group(1)) for m in _HEADING_RE.finditer(cleaned)}
+			counts: Dict[str, int] = {}
+			slugs: Set[str] = set()
+			for m in _HEADING_RE.finditer(cleaned):
+				base_slug = _github_heading_slug(m.group(1))
+				count = counts.get(base_slug, 0)
+				counts[base_slug] = count + 1
+				slug = base_slug if count == 0 else f"{base_slug}-{count}"
+				slugs.add(slug)
+			anchors_cache[resolved] = slugs
 		return anchors_cache[resolved]
 
 	for md in md_files:
@@ -249,7 +270,7 @@ def check_markdown_links(root: Path = proc.ROOT) -> List[str]:
 		raw = md.read_text(encoding="utf-8", errors="replace")
 		cleaned = _INLINE_CODE_RE.sub("", _FENCED_BLOCK_RE.sub("", raw))
 		for match in _MD_LINK_RE.finditer(cleaned):
-			target = match.group(1).strip()
+			target = re.sub(r'\s+(?:"[^"]*"|\'[^\']*\')$', "", match.group(1).strip())
 			if not target or target.startswith(("http://", "https://", "mailto:")):
 				continue
 			if "#" in target:
