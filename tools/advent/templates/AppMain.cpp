@@ -8,7 +8,7 @@
 
 int main(int argc, char** argv) {
 	bool infoOnly = false;
-	const std::size_t argCount = argc > 0 ? static_cast<std::size_t>(argc) : 0;
+	const std::size_t argCount = (argc > 0 && argv != nullptr) ? static_cast<std::size_t>(argc) : 0;
 	const std::span<char*> args(argv, argCount);
 	if (args.size() > 1) {
 		for (const char* rawArg : args.subspan(1)) {

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "advent/core/Version.hpp"
-
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,10 +18,10 @@ struct LibraryInfo {
 /// @ingroup Core
 struct BuildInfo {
 	std::string_view version;   ///< Engine version, e.g. "0.1.0".
-	std::string_view gitCommit; ///< Short commit hash at build time, or "unknown".
-	std::string_view config;    ///< Build configuration: Debug, Release or RelWithDebInfo.
-	std::string_view platform;  ///< Linux, macOS or Windows.
-	std::string compiler;       ///< Compiler name and version.
+	std::string_view gitCommit; ///< Clean short commit hash at build time (no "-dirty"), or "unknown".
+	std::string_view config;    ///< Build configuration: Debug, Release, RelWithDebInfo, or "Unknown".
+	std::string_view platform;  ///< Linux, macOS, Windows, or "Unknown".
+	std::string compiler;       ///< Compiler name and version, or "Unknown".
 };
 
 /// @brief Returns information about the current build.
@@ -38,7 +36,8 @@ struct BuildInfo {
 
 /// @brief Version of the Vulkan loader installed in the system.
 /// @return The version as "1.4.363", or std::nullopt if no Vulkan loader is available.
-/// @note Safe to call both before and after the renderer initializes Vulkan.
+/// @note Safe to call before or after the renderer initializes Vulkan, but must not run concurrently with renderer
+///       Vulkan initialization or shutdown.
 /// @ingroup Core
 [[nodiscard]] std::optional<std::string> vulkanLoaderVersion();
 

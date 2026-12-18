@@ -13,8 +13,20 @@ set(_git_commit_args
 	-P
 	${PROJECT_SOURCE_DIR}/cmake/UpdateGitCommit.cmake
 )
-execute_process(COMMAND ${CMAKE_COMMAND} ${_git_commit_args})
-add_custom_target(advent_git_commit COMMAND ${CMAKE_COMMAND} ${_git_commit_args} BYPRODUCTS ${_git_commit_cpp})
+execute_process(COMMAND ${CMAKE_COMMAND} ${_git_commit_args} RESULT_VARIABLE _git_commit_res)
+if(NOT
+   _git_commit_res
+   EQUAL
+   0
+)
+	message(FATAL_ERROR "Failed to generate ${_git_commit_cpp}")
+endif()
+add_custom_target(
+	advent_git_commit
+	COMMAND ${CMAKE_COMMAND} ${_git_commit_args}
+	BYPRODUCTS ${_git_commit_cpp}
+	VERBATIM
+)
 set_source_files_properties(${_git_commit_cpp} PROPERTIES GENERATED TRUE)
 
 # ---------- Library ----------
@@ -29,7 +41,7 @@ target_include_directories(
 )
 
 # Keep rendering/windowing backends PRIVATE so games never leak raw Vulkan/GLFW types.
-# TODO: move spdlog::spdlog to PRIVATE once advent::core::Log wraps it.
+# TODO(team): move spdlog::spdlog to PRIVATE once advent::core::Log wraps it.
 target_link_libraries(
 	advent_engine
 	PUBLIC glm::glm spdlog::spdlog
@@ -40,9 +52,12 @@ target_link_libraries(
 )
 
 target_compile_definitions(
-	advent_engine PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE # Vulkan depth range [0, 1]
-						 GLM_FORCE_RADIANS PRIVATE VK_NO_PROTOTYPES # Vulkan functions come only from volk
-												   ADVENT_BUILD_CONFIG="$<IF:$<BOOL:$<CONFIG>>,$<CONFIG>,Unknown>"
+	advent_engine
+	PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE # Vulkan depth range [0, 1]
+		   GLM_FORCE_RADIANS
+	PRIVATE VK_NO_PROTOTYPES # Vulkan functions come only from volk
+			GLFW_INCLUDE_NONE # Prevent GLFW from pulling OpenGL headers
+			ADVENT_BUILD_CONFIG="$<IF:$<BOOL:$<CONFIG>>,$<CONFIG>,Unknown>"
 )
 if(WIN32)
 	target_compile_definitions(advent_engine PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
