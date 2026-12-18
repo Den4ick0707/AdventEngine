@@ -75,6 +75,10 @@ std::vector<LibraryInfo> libraries() {
 }
 
 std::optional<std::string> vulkanLoaderVersion() {
+	// Never finalize volk if the renderer has already loaded Vulkan function pointers.
+	if (vkGetInstanceProcAddr != nullptr) {
+		return vulkanVersionString(volkGetInstanceVersion());
+	}
 	if (volkInitialize() != VK_SUCCESS) {
 		return std::nullopt;
 	}
