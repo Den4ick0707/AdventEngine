@@ -1,7 +1,16 @@
 # GLSL -> SPIR-V compilation with glslc (shaderc). docs/style/Shaders.md
 include_guard(GLOBAL)
 
-find_program(ADVENT_GLSLC glslc HINTS $ENV{VULKAN_SDK}/bin $ENV{VULKAN_SDK}/Bin DOC "glslc shader compiler")
+set(_advent_glslc_hints "")
+if(DEFINED ENV{VULKAN_SDK}
+   AND NOT
+	   "$ENV{VULKAN_SDK}"
+	   STREQUAL
+	   ""
+)
+	set(_advent_glslc_hints "$ENV{VULKAN_SDK}/bin" "$ENV{VULKAN_SDK}/Bin")
+endif()
+find_program(ADVENT_GLSLC glslc HINTS ${_advent_glslc_hints} DOC "glslc shader compiler")
 
 # advent_add_shaders(<target> BASE_DIR <dir> OUTPUT_DIR <dir> SOURCES <files...>)
 # Creates <target> that compiles every source to <OUTPUT_DIR>/<relative-path>.spv. Part of the default build.
@@ -35,6 +44,9 @@ function(advent_add_shaders target)
 	if(NOT _arg_BASE_DIR)
 		set(_arg_BASE_DIR ${PROJECT_SOURCE_DIR}/engine_resource/shaders)
 	endif()
+	if(NOT _arg_OUTPUT_DIR)
+		message(FATAL_ERROR "advent_add_shaders(${target}): OUTPUT_DIR is required")
+	endif()
 
 	set(_use_depfile OFF)
 	if(CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
@@ -53,6 +65,9 @@ function(advent_add_shaders target)
 			${_arg_BASE_DIR}
 			${_source}
 		)
+		if(_rel MATCHES "^\\.\\.(/|$)")
+			message(FATAL_ERROR "advent_add_shaders(${target}): shader ${_source} is outside BASE_DIR ${_arg_BASE_DIR}")
+		endif()
 		set(_output ${_arg_OUTPUT_DIR}/${_rel}.spv)
 		get_filename_component(_out_dir ${_output} DIRECTORY)
 		if(_use_depfile)
@@ -60,7 +75,7 @@ function(advent_add_shaders target)
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Release>,-O,-g> -I ${_arg_BASE_DIR} -MD -MF
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Debug>,-g,-O> -I ${_arg_BASE_DIR} -MD -MF
 					${_output}.d -o ${_output} ${_source}
 				MAIN_DEPENDENCY ${_source}
 				DEPFILE ${_output}.d
@@ -72,8 +87,8 @@ function(advent_add_shaders target)
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Release>,-O,-g> -I ${_arg_BASE_DIR} -o
-					${_output} ${_source}
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Debug>,-g,-O> -I ${_arg_BASE_DIR} -o ${_output}
+					${_source}
 				MAIN_DEPENDENCY ${_source}
 				COMMENT "GLSL ${_rel}"
 				VERBATIM

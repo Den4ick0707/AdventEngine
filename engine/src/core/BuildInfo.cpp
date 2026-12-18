@@ -1,22 +1,21 @@
 #include "advent/core/BuildInfo.hpp"
 
+#include "advent/core/Version.hpp"
+
+#include "core/GitCommit.hpp"
+
+#include <volk.h>
+
 #include <GLFW/glfw3.h>
-#include <glm/glm.hpp>
+#include <glm/fwd.hpp>
 #include <spdlog/fmt/fmt.h>
 #include <spdlog/version.h>
 #include <vk_mem_alloc.h>
-#include <volk.h>
 
 #include <cstdint>
 #include <mutex>
 
 namespace advent::core {
-
-namespace detail {
-
-[[nodiscard]] std::string_view gitCommit();
-
-} // namespace detail
 
 namespace {
 
@@ -45,9 +44,10 @@ std::string compilerName() {
 #elif defined(__GNUC__)
 	return fmt::format("GCC {}.{}.{}", __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__);
 #elif defined(_MSC_VER)
-	return fmt::format("MSVC {}", _MSC_FULL_VER);
+	return fmt::format("MSVC {}.{}.{}", _MSC_FULL_VER / 10000000, (_MSC_FULL_VER / 100000) % 100,
+	                   _MSC_FULL_VER % 100000);
 #else
-	return "unknown";
+	return "Unknown";
 #endif
 }
 
@@ -84,15 +84,19 @@ std::optional<std::string> vulkanLoaderVersion() {
 		const std::uint32_t version = volkGetInstanceVersion();
 		return version != 0 ? std::optional<std::string>(vulkanVersionString(version)) : std::nullopt;
 	}
-	if (volkInitialize() != VK_SUCCESS) {
-		return std::nullopt;
-	}
-	const std::uint32_t version = volkGetInstanceVersion();
-	volkFinalize();
-	if (version == 0) {
-		return std::nullopt;
-	}
-	return vulkanVersionString(version);
+	// Probe at most once before renderer init to avoid repeated dlopen/dlclose cycling of the Vulkan loader.
+	static const std::optional<std::string> kProbedVersion = [] -> std::optional<std::string> {
+		if (volkInitialize() != VK_SUCCESS) {
+			return std::nullopt;
+		}
+		const std::uint32_t version = volkGetInstanceVersion();
+		volkFinalize();
+		if (version == 0) {
+			return std::nullopt;
+		}
+		return vulkanVersionString(version);
+	}();
+	return kProbedVersion;
 }
 
 } // namespace advent::core

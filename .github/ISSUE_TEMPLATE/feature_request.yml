@@ -15,7 +15,6 @@ body:
     attributes:
       label: Пропозиція
       description: Як це могло б працювати. Можна з прикладом API.
-      render: cpp
     validations:
       required: true
   - type: textarea

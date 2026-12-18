@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import os
+from pathlib import Path
 from typing import List, Optional
 
 from advent import host, presets, proc, ui
@@ -44,9 +45,37 @@ def _expand_header_modules(paths: List[str]) -> List[str]:
 	return sorted(sources)
 
 
+def _resolve_explicit_files(raw_paths: List[str]) -> List[str]:
+	candidates: List[str] = []
+	for raw in raw_paths:
+		raw_p = Path(raw)
+		if raw_p.is_absolute():
+			candidate = raw_p.resolve()
+		elif (Path.cwd() / raw_p).exists():
+			candidate = (Path.cwd() / raw_p).resolve()
+		else:
+			candidate = (proc.ROOT / raw_p).resolve()
+		if not candidate.exists():
+			raise ui.AdventError(f"файл або папка не знайдено: {raw}")
+		try:
+			candidate.relative_to(proc.ROOT)
+		except ValueError:
+			raise ui.AdventError(f"шлях поза межами репозиторію: {raw}") from None
+		if candidate.is_dir():
+			for child in sorted(candidate.rglob("*")):
+				if child.is_file():
+					candidates.append(child.relative_to(proc.ROOT).as_posix())
+		else:
+			candidates.append(candidate.relative_to(proc.ROOT).as_posix())
+	return _expand_header_modules(candidates)
+
+
 def _changed_sources(base: Optional[str] = None) -> List[str]:
 	changed = set()
 	if base:
+		verified = proc.capture_text(["git", "rev-parse", "--verify", base])
+		if not verified or not verified.strip():
+			raise ui.AdventError(f"гілку або коміт «{base}» не знайдено")
 		merge_base = (proc.capture_text(["git", "merge-base", base, "HEAD"]) or "").strip()
 		ref = merge_base or base
 		changed.update(f for f in (proc.capture_text(["git", "diff", "--name-only", "-z", ref]) or "").split("\0") if f)
@@ -75,7 +104,7 @@ def run(args) -> int:
 	presets.configure(preset, fresh=args.fresh)
 
 	if args.files:
-		files = args.files
+		files = _resolve_explicit_files(args.files)
 	elif args.all:
 		files = _all_sources()
 	else:
@@ -103,7 +132,11 @@ def run(args) -> int:
 	with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
 		for _file, result in pool.map(check, files):
 			output = result.stdout.decode("utf-8", errors="replace").strip()
-			findings = [line for line in output.splitlines() if ": warning: " in line or ": error: " in line]
+			findings = [
+				line
+				for line in output.splitlines()
+				if ": warning: " in line or ": error: " in line or ": fatal error: " in line
+			]
 			stderr = result.stderr.decode("utf-8", errors="replace").strip()
 			if findings:
 				problems += len(findings)
@@ -112,7 +145,7 @@ def run(args) -> int:
 					print(stderr)
 			elif result.returncode != 0:
 				problems += 1
-				print(stderr)
+				print(stderr or output)
 	if problems:
 		ui.error(f"clang-tidy: зауважень — {problems}")
 		return 1
@@ -136,6 +169,6 @@ def register(subparsers, common) -> None:
 	parser.add_argument("--branch", nargs="?", const="dev", default=None,
 	                    help="перевірити файли, змінені відносно гілки (за замовчуванням dev)")
 	parser.add_argument("--fix", action="store_true", help="застосувати автоматичні виправлення clang-tidy")
-	parser.add_argument("--warnings-as-errors", action="store_true", help="вважати попередження помилками (для CI)")
+	parser.add_argument("-W", "--warnings-as-errors", action="store_true", help="вважати попередження помилками (для CI)")
 	presets.add_build_options(parser, targets=False)
 	parser.set_defaults(func=run)

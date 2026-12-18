@@ -10,15 +10,18 @@ from advent.commands import doctor
 def run(args) -> int:
 	ui.header("Налаштування git (лише для цього клону)")
 	proc.run(["git", "config", "core.hooksPath", ".githooks"])
-	ui.ok("git-хуки: .githooks/")
+	if not proc.dry_run:
+		ui.ok("git-хуки: .githooks/")
 	proc.run(["git", "config", "commit.template", ".gitmessage"])
-	ui.ok("шаблон коміту: .gitmessage")
+	if not proc.dry_run:
+		ui.ok("шаблон коміту: .gitmessage")
 
 	if proc.which("git-lfs"):
 		# --local keeps ~/.gitconfig untouched; --skip-repo keeps our LFS hooks in .githooks/.
 		proc.run(["git", "lfs", "install", "--local", "--skip-repo"], quiet=True)
-		ui.ok("Git LFS")
-		if not proc.dry_run and proc.run(["git", "lfs", "pull"], check=False, quiet=True) != 0:
+		if not proc.dry_run:
+			ui.ok("Git LFS")
+		if proc.run(["git", "lfs", "pull"], check=False, quiet=True) != 0:
 			ui.warn("git lfs pull не вдався (немає remote чи мережі) — повтори пізніше: git lfs pull")
 	else:
 		ui.error("git-lfs не встановлено — без нього не буде ресурсів")

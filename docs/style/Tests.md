@@ -24,6 +24,7 @@ engine/src/renderer/ShaderCache.cpp  →  tests/renderer/ShaderCacheTests.cpp
 `SUBCASE` — варіанти одного сценарію.
 
 ```cpp
+#include "advent/core/HandlePool.hpp"
 #include "advent/core/Math.hpp"
 
 #include <doctest/doctest.h>
@@ -31,12 +32,12 @@ engine/src/renderer/ShaderCache.cpp  →  tests/renderer/ShaderCacheTests.cpp
 TEST_SUITE_BEGIN("core");
 
 TEST_CASE("normalize returns a vector of unit length") {
-	const auto result = advent::normalize(advent::Vec3{3.0F, 4.0F, 0.0F});
-	CHECK(advent::length(result) == doctest::Approx(1.0F));
+	const auto result = advent::core::normalize(advent::core::Vec3{3.0F, 4.0F, 0.0F});
+	CHECK(advent::core::length(result) == doctest::Approx(1.0F));
 }
 
 TEST_CASE("Handle pool reuses freed slots") {
-	advent::HandlePool pool;
+	advent::core::HandlePool pool;
 	const auto first = pool.allocate();
 
 	SUBCASE("after release") {

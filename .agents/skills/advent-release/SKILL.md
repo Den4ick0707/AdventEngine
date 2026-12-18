@@ -13,12 +13,12 @@ Source of truth: `docs/Versioning.md` and `docs/decisions/0008-versioning.md`.
 ## Procedure
 
 1. **Determine version (`0.MINOR.PATCH` pre-1.0, SemVer):**
-   - Inspect commits since last tag (`git log <last-tag>..dev --oneline`) and `CHANGELOG.md` `[Unreleased]`.
+   - Inspect commits since last tag (`./advent changelog` or `git log <last-tag>..dev --oneline`) and `CHANGELOG.md` `[Unreleased]`.
    - Remember `project(AdventEngine VERSION x.y.z)` in root `CMakeLists.txt` is the **only** place the version number is stored.
-2. **Prepare release commit on a branch from `dev` (or directly via PR into `dev`):**
+2. **Prepare release commit on a branch from `dev` (merged via PR into `dev`):**
    - In `CHANGELOG.md`: rename `## [Unreleased]` to `## [x.y.z] — YYYY-MM-DD` (Ukrainian entries) and add a new empty `## [Unreleased]` section above it.
    - Update `project(AdventEngine VERSION x.y.z)` in `CMakeLists.txt`.
-   - Run full verification (`./advent format --check`, `./advent build --fresh`, `./advent test`, `./advent docs --strict`).
+   - Run full verification (`./advent check --fresh`).
    - Commit as `chore(release): x.y.z` (no `Co-Authored-By:`), PR into `dev`, ensure CI is green.
 3. **Merge `dev` → `main`:**
    - Open PR from `dev` to `main` titled `chore(release): x.y.z`.

@@ -28,19 +28,19 @@ AdventEngine/
 advent_sandbox ─┐
                 ├──► Advent::Engine ──► GLM, spdlog*                              (PUBLIC)
 advent_tests ───┘          │
-                           └──────────► Vulkan-Headers, volk, VMA, GLFW           (PRIVATE)
+                           └──────────► Vulkan-Headers, volk, VMA, GLFW, stb_image (PRIVATE)
 ```
 
 - `PUBLIC` — лише бібліотеки, типи яких використовуються в публічному API рушія.
   (`*` `spdlog` тимчасово `PUBLIC`, поки в модулі `core` не з'явиться власна обгортка `ADVENT_LOG_*` — після цього він також стане `PRIVATE`).
-- `PRIVATE` — деталі реалізації: `Vulkan`, `volk`, `VMA` і `GLFW` не виходять за межі рушія ([Libraries.md](Libraries.md)). Ігри не бачать сирих заголовків графічного API й не витрачають час на їх компіляцію.
+- `PRIVATE` — деталі реалізації: `Vulkan`, `volk`, `VMA`, `GLFW` і `stb_image` не виходять за межі рушія ([Libraries.md](Libraries.md)). Ігри не бачать сирих заголовків бекендів й не витрачають час на їх компіляцію.
 
 ## Модулі
 
 | Модуль | Простір імен | Група Doxygen | Що містить | Стан |
 |---|---|---|---|---|
-| `core` | `advent::core` | `Core` | Версія та інформація про збірку; далі — логування, assert-и, `Error`, базові типи | каркас |
-| `platform` | `advent::platform` | `Platform` | Вікно, ввід, файлова система | заплановано |
-| `renderer` | `advent::renderer` | `Renderer` | Усе, що стосується Vulkan | заплановано |
+| `core` | `advent::core` | `Core` | Версія та інформація про збірку; далі — логування, assert-и, `advent::core::Error`, базові типи, час, типізована система подій | каркас |
+| `platform` | `advent::platform` | `Platform` | Вікно, ввід (публікує події через `core`), файлова система | заплановано |
+| `renderer` | `advent::renderer` | `Renderer` | Усе, що стосується Vulkan 1.3+ / MoltenVK | заплановано |
 
 Новий модуль: `./advent new module <назва>` → рядок у цій таблиці.

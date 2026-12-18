@@ -120,7 +120,14 @@ def _gh_api(
 		cmd += ["--input", "-"]
 		stdin_data = json.dumps(payload)
 
-	result = subprocess.run(cmd, input=stdin_data, text=True, capture_output=True)
+	result = subprocess.run(
+		cmd,
+		input=stdin_data,
+		text=True,
+		encoding="utf-8",
+		errors="replace",
+		capture_output=True,
+	)
 	if check and result.returncode != 0:
 		sys.stderr.write(f"ERROR: gh api {method} {endpoint} failed:\n{result.stderr}\n")
 		sys.exit(result.returncode)
@@ -208,12 +215,28 @@ def configure_pages(repo: str, dry_run: bool) -> None:
 
 
 def main() -> int:
+	for stream in (sys.stdout, sys.stderr):
+		try:
+			stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+		except (AttributeError, ValueError):
+			pass
+
 	parser = argparse.ArgumentParser(description="Configure GitHub settings, labels, rulesets and Pages for AdventEngine.")
 	parser.add_argument("--repo", default=DEFAULT_REPO, help=f"owner/repo (default: {DEFAULT_REPO})")
 	parser.add_argument("--dry-run", action="store_true", help="Лише показати запити без змін")
 	args = parser.parse_args()
 
-	auth = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True)
+	try:
+		auth = subprocess.run(
+			["gh", "auth", "status"],
+			capture_output=True,
+			text=True,
+			encoding="utf-8",
+			errors="replace",
+		)
+	except FileNotFoundError:
+		sys.stderr.write("GitHub CLI (`gh`) не знайдено. Встанови його (див. docs/Tooling.md) і повтори.\n")
+		return 1
 	if auth.returncode != 0:
 		sys.stderr.write("Потрібна авторизація в GitHub CLI: виконай `gh auth login`, а потім повтори скрипт.\n")
 		return 1

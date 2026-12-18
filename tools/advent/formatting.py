@@ -7,7 +7,7 @@ from typing import Optional
 
 from advent import proc, ui
 
-CPP_SUFFIXES = {".cpp", ".hpp", ".h", ".inl", ".cc", ".cxx", ".mm"}
+CPP_SUFFIXES = {".c", ".cpp", ".hpp", ".h", ".inl", ".cc", ".cxx", ".mm"}
 # Templates contain ${placeholders} that formatters would mangle.
 EXCLUDED_DIRS = ("vendor/", "build/", "tools/advent/templates/")
 
@@ -21,7 +21,7 @@ def kind(path: str) -> Optional[str]:
 	if is_excluded(path):
 		return None
 	p = PurePosixPath(path.replace("\\", "/"))
-	if p.suffix in CPP_SUFFIXES:
+	if p.suffix.lower() in CPP_SUFFIXES:
 		return "cpp"
 	if p.name == "CMakeLists.txt" or p.suffix == ".cmake":
 		return "cmake"

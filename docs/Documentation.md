@@ -4,7 +4,7 @@
 
 | Частина | Де | Мова |
 |---|---|---|
-| Довідка по API: класи, функції, файли, модулі | Коментарі `///` у `engine/include/` | Англійська |
+| Довідник API: класи, функції, файли, модулі | Коментарі `///` у `engine/include/` | Англійська |
 | Сторінки: правила, рішення, гайди | `.md` файли в `docs/` | Українська |
 
 ## Генерація HTML
@@ -18,10 +18,10 @@
 cmake --build --preset linux-debug --target docs   # через CMake
 ```
 
-Результат — `build/docs/index.html`. На кожен push у `dev` або `main` документація автоматично публікується на GitHub Pages (`.github/workflows/docs.yml`).
+Результат — `build/docs/index.html`. На кожен push у `dev` документація автоматично публікується на GitHub Pages (`.github/workflows/docs.yml`).
 
 На сайті є:
-- **пошук** по класах, функціях і файлах;
+- **пошук** класів, функцій і файлів;
 - **Topics (модулі)** — класи, згруповані за модулями рушія;
 - **Classes / Namespaces / Files** — повні списки;
 - діаграми наслідування класів і графи `#include`;
@@ -45,19 +45,12 @@ cmake --build --preset linux-debug --target docs   # через CMake
 class VulkanDevice { ... };
 ```
 
-Список груп:
-
-| Група | Модуль | Що входить |
-|---|---|---|
-| `Core` | `advent/core` | Логування, assert-и, базові типи, час, події |
-| `Platform` | `advent/platform` | Вікно, ввід, файлова система |
-| `Renderer` | `advent/renderer` | Усе, що стосується Vulkan |
-
-Новий модуль = новий рядок у цій таблиці + `Module.hpp` з `@defgroup`.
+Актуальний список модулів, просторів імен і груп Doxygen ведеться в одному місці — у [Architecture.md](Architecture.md).
+Новий модуль = новий рядок у таблиці [Architecture.md](Architecture.md) + `Module.hpp` з `@defgroup`.
 
 ## Що і як документувати
 
-Правила коментарів — у [style/Cpp.md](style/Cpp.md#4-коментарі-та-документація).
+Правила коментарів — у [style/Cpp.md](style/Cpp.md) (розділ 4 «Коментарі та документація»).
 
 Doxygen попереджає про незадокументовані публічні класи та функції; у CI запущено `./advent docs --strict`, тому попередження блокують злиття PR.
 
@@ -69,12 +62,12 @@ Doxygen попереджає про незадокументовані публ�
 - `./advent new spec "Назва"` — дизайн-специфікація підсистеми у `docs/design/NNNN-<slug>.md` (`docs/templates/spec.md`) із записом у [design/README.md](design/README.md);
 - `./advent new adr "Назва"` — архітектурне рішення у `docs/decisions/NNNN-<slug>.md` (`docs/decisions/0000-template.md`);
 - `./advent new credits <папка>` — файл ліцензій ресурсів `CREDITS.md` (`docs/templates/credits.md`);
-- `docs/templates/module_overview.md` — шаблон огляду завершеного модуля рушія.
+- `docs/templates/module_overview.md` — шаблон огляду завершеного модуля рушія (розміщується в `docs/design/`).
 
 ## Сторінки в `docs/`
 
 - Кожен документ починається із заголовка `# Назва` — він стає назвою сторінки на сайті.
-- Посилання між документами — звичайні відносні Markdown-посилання: `[Стиль C++](style/Cpp.md)`.
-  Вони працюють і на GitHub, і на сайті Doxygen.
+- Посилання між документами — звичайні відносні Markdown-посилання **без** `#якорів`: `[Стиль C++](style/Cpp.md)`.
+  Doxygen не переписує міжфайлові посилання з `#...` (вони дають 404 на GitHub Pages), тому `./advent check` забороняє їх у файлах з `INPUT`.
 - Посилання на файли поза `INPUT` Doxygen (`AGENTS.md`, `AUTHORS.md`, `tools/...`, `.github/...`) пишемо в бектиках, щоб `./advent docs --strict` проходив без попереджень.
 - Новий документ додаємо до змісту в [docs/README.md](README.md).

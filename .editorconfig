@@ -16,7 +16,7 @@ tab_width = 4
 indent_style = space
 indent_size = 2
 
-[.clang-{format,tidy}]
+[.clang{d,-format,-tidy}]
 indent_style = space
 indent_size = 2
 
@@ -28,3 +28,10 @@ trim_trailing_whitespace = false
 
 [{*.bat,*.cmd,*.ps1}]
 end_of_line = crlf
+
+# Keep vendored third-party files byte-for-byte as upstream (ADR 0011).
+[vendor/**]
+indent_style = unset
+end_of_line = unset
+trim_trailing_whitespace = unset
+insert_final_newline = unset

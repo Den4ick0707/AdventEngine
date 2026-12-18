@@ -57,7 +57,7 @@ def preset_from_args(args) -> str:
 	)
 
 
-def available_presets() -> List[str]:
+def available_presets(buildable_only: bool = False) -> List[str]:
 	"""Configure presets that are visible on this OS."""
 	try:
 		data = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
@@ -65,26 +65,34 @@ def available_presets() -> List[str]:
 		return []
 	system = {"linux": "Linux", "macos": "Darwin", "windows": "Windows"}.get(host.current_platform())
 	presets = {p["name"]: p for p in data.get("configurePresets", [])}
+	buildable = {p.get("configurePreset") for p in data.get("buildPresets", [])}
 
 	def matches(preset: dict) -> bool:
 		condition = preset.get("condition")
-		if condition and condition.get("rhs") != system:
-			return False
+		if condition:
+			if condition.get("type") != "equals" or condition.get("lhs") != "${hostSystemName}":
+				return False
+			if condition.get("rhs") != system:
+				return False
 		parents = preset.get("inherits", [])
 		parents = [parents] if isinstance(parents, str) else parents
 		return all(matches(presets[p]) for p in parents if p in presets)
 
-	return [name for name, p in presets.items() if not p.get("hidden") and matches(p)]
+	return [
+		name
+		for name, p in presets.items()
+		if not p.get("hidden") and matches(p) and (not buildable_only or name in buildable)
+	]
 
 
 def build_dir(preset: str) -> Path:
 	return BUILD_ROOT / preset
 
 
-def check_preset(preset: str) -> None:
+def check_preset(preset: str, *, buildable_only: bool = False) -> None:
 	if not PRESETS_FILE.exists():
 		raise ui.AdventError("немає CMakePresets.json")
-	available = available_presets()
+	available = available_presets(buildable_only=buildable_only)
 	if preset not in available:
 		raise ui.AdventError(
 			f"пресета «{preset}» немає для цієї ОС.\n  Доступні: " + ", ".join(p for p in available if "-" in p)
@@ -112,7 +120,14 @@ def ensure_msvc_environment() -> None:
 		)
 	vcvars = Path(install.strip()) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
 	ui.step("завантажую середовище MSVC (vcvars64)")
-	result = subprocess.run(f'"{vcvars}" >nul && set', shell=True, capture_output=True, text=True)
+	# Invoke cmd.exe directly so this also works under MSYS2/Cygwin Python.
+	result = subprocess.run(
+		["cmd.exe", "/c", f'call "{vcvars}" >nul && set'],
+		capture_output=True,
+		text=True,
+		encoding="utf-8",
+		errors="replace",
+	)
 	if result.returncode != 0:
 		raise ui.AdventError(f"не вдалося виконати {vcvars}")
 	for line in result.stdout.splitlines():
@@ -140,9 +155,17 @@ def cache_value(preset: str, key: str) -> Optional[str]:
 	return None
 
 
-def configure(preset: str, fresh: bool = False, force: bool = False, extra_args: Sequence[str] = ()) -> None:
-	check_preset(preset)
-	ensure_msvc_environment()
+def configure(
+	preset: str,
+	fresh: bool = False,
+	force: bool = False,
+	extra_args: Sequence[str] = (),
+	*,
+	buildable_only: bool = False,
+) -> None:
+	check_preset(preset, buildable_only=buildable_only)
+	if not proc.dry_run:
+		ensure_msvc_environment()
 	if fresh or force or extra_args or not (build_dir(preset) / "CMakeCache.txt").exists():
 		ui.step(f"конфігурую {preset}")
 		cmd = ["cmake", "--preset", preset]
@@ -157,21 +180,22 @@ def build(
 	preset: str,
 	targets: Sequence[Optional[str]] = (None,),
 	fresh: bool = False,
-	warnings_as_errors: bool = False,
+	warnings_as_errors: Optional[bool] = None,
 ) -> None:
 	proc.require("cmake", "збірка")
 	cached_werror = cache_value(preset, "ADVENT_WARNINGS_AS_ERRORS")
-	if warnings_as_errors:
+	if warnings_as_errors is True:
 		needs_werror = fresh or cached_werror != "ON"
 		extra: Sequence[str] = ("-DADVENT_WARNINGS_AS_ERRORS=ON",) if needs_werror else ()
 		force = needs_werror
-	elif cached_werror == "ON":
+	elif warnings_as_errors is False and cached_werror == "ON":
 		extra = ("-DADVENT_WARNINGS_AS_ERRORS=OFF",)
 		force = True
 	else:
+		# warnings_as_errors=None preserves the cached setting (e.g. test/run/shaders after build -W).
 		extra = ()
 		force = False
-	configure(preset, fresh=fresh, force=force, extra_args=extra)
+	configure(preset, fresh=fresh, force=force, extra_args=extra, buildable_only=True)
 	cmd: List[str] = ["cmake", "--build", "--preset", preset]
 	names = [t for t in targets if t]
 	if names:
@@ -192,12 +216,6 @@ def executable(preset: str, target: str, config: str = "debug") -> Path:
 	return multi if multi.exists() else direct
 
 
-def existing_build_dirs() -> list:
-	if not BUILD_ROOT.is_dir():
-		return []
-	return sorted(p for p in BUILD_ROOT.iterdir() if p.is_dir() and (p / "CMakeCache.txt").exists())
-
-
 # ---------- compile_commands.json for clangd ----------
 
 COMPILE_COMMANDS_LINK = ROOT / "compile_commands.json"
@@ -206,6 +224,8 @@ COMPILE_COMMANDS_LINK = ROOT / "compile_commands.json"
 def link_compile_commands(preset: str) -> Path:
 	"""Points <root>/compile_commands.json to the preset's file (a copy where symlinks are not allowed)."""
 	source = build_dir(preset) / "compile_commands.json"
+	if not source.exists():
+		raise ui.AdventError(f"не знайдено {source.relative_to(ROOT)} — спочатку збери або сконфігуруй {preset}")
 	if COMPILE_COMMANDS_LINK.is_symlink() or COMPILE_COMMANDS_LINK.exists():
 		COMPILE_COMMANDS_LINK.unlink()
 	try:

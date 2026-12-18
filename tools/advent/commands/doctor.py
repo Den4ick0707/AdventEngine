@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
+from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from advent import host, proc, ui
@@ -19,6 +21,7 @@ class Tool(NamedTuple):
 
 
 CLANG_FORMAT_MAJOR = 23
+CMAKE_FORMAT_VERSION = (0, 6, 13)
 
 TOOLS: List[Tool] = [
 	Tool("git", "репозиторій", True),
@@ -44,7 +47,7 @@ _VERSION_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 
 
 def _version(tool: Tool) -> Optional[Tuple[int, ...]]:
-	text = proc.capture_text([tool.name, *tool.version_args])
+	text = proc.capture_text([tool.name, *tool.version_args], include_stderr=(tool.name == "dot"))
 	if text is None:
 		return None
 	match = _VERSION_RE.search(text)
@@ -77,14 +80,19 @@ def _compiler() -> Tuple[bool, str]:
 	if found:
 		details: List[str] = []
 		any_valid = False
-		min_versions = {"g++": (14,), "clang++": (18,)}
+		min_versions = {
+			"linux": {"g++": (14,), "clang++": (18,)},
+			"macos": {"clang++": (16,)},
+			"windows": {"cl": (19, 40)},
+		}.get(plat, {})
 		for comp in found:
 			ver = _compiler_version(comp)
 			if ver:
 				ver_str = ".".join(map(str, ver[:2]))
-				need = min_versions.get(comp) if plat == "linux" else None
+				need = min_versions.get(comp)
 				if need and ver < need:
-					details.append(f"{comp} {ver_str} (потрібна {need[0]}+)")
+					need_str = ".".join(map(str, need))
+					details.append(f"{comp} {ver_str} (потрібна {need_str}+)")
 				else:
 					details.append(f"{comp} {ver_str}")
 					any_valid = True
@@ -94,9 +102,14 @@ def _compiler() -> Tuple[bool, str]:
 		return any_valid, ", ".join(details)
 	if plat == "windows":
 		# cl.exe is only in PATH inside a "Developer PowerShell"; look for a Visual Studio install instead.
-		vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
-		text = proc.capture_text([vswhere, "-latest", "-property", "displayName"])
-		if text:
+		program_files = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+		vswhere = Path(program_files) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
+		text = proc.capture_text([
+			vswhere, "-latest", "-products", "*",
+			"-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+			"-property", "displayName",
+		])
+		if text and text.strip():
 			return True, text.strip()
 	return False, "не знайдено"
 
@@ -125,6 +138,9 @@ def check_tools(show_optional: bool = True) -> bool:
 			all_ok = all_ok and not tool.required
 			continue
 		version = _version(tool)
+		if tool.name == "vulkaninfo" and version is None:
+			print(f"{ui.yellow('–')} {label} {ui.dim('немає драйвера / Vulkan недоступний')}")
+			continue
 		version_text = ".".join(map(str, version)) if version else "?"
 		if tool.min_version and version and version < tool.min_version:
 			need = ".".join(map(str, tool.min_version))
@@ -134,6 +150,10 @@ def check_tools(show_optional: bool = True) -> bool:
 		elif tool.name == "clang-format" and version and version[0] != CLANG_FORMAT_MAJOR:
 			print(f"{ui.yellow('⚠')} {label} {version_text}  {ui.yellow(f'у CI використовується {CLANG_FORMAT_MAJOR}.x')}")
 			ui.hint(f'синхронізувати: uv tool install "clang-format=={CLANG_FORMAT_MAJOR}.*"')
+		elif tool.name == "cmake-format" and version and version[:3] != CMAKE_FORMAT_VERSION:
+			pinned = ".".join(map(str, CMAKE_FORMAT_VERSION))
+			print(f"{ui.yellow('⚠')} {label} {version_text}  {ui.yellow(f'у CI використовується {pinned}')}")
+			ui.hint(f'синхронізувати: uv tool install "cmakelang[YAML]=={pinned}"')
 		else:
 			print(f"{ui.green('✓')} {label} {version_text}")
 
@@ -146,13 +166,19 @@ def check_tools(show_optional: bool = True) -> bool:
 def _check_git() -> bool:
 	good = True
 	hooks = proc.capture_text(["git", "config", "--get", "core.hooksPath"])
-	if hooks and hooks.strip() == ".githooks":
+	hooks_val = hooks.strip() if hooks else ""
+	if hooks_val.startswith("./"):
+		hooks_val = hooks_val[2:]
+	if hooks_val == ".githooks":
 		ui.ok("git-хуки увімкнені")
 	else:
 		ui.warn("git-хуки не увімкнені — виконай ./advent setup")
 		good = False
 	template = proc.capture_text(["git", "config", "--get", "commit.template"])
-	if template and template.strip() == ".gitmessage":
+	tmpl_val = template.strip() if template else ""
+	if tmpl_val.startswith("./"):
+		tmpl_val = tmpl_val[2:]
+	if tmpl_val == ".gitmessage":
 		ui.ok("шаблон коміту увімкнений")
 	else:
 		ui.warn("шаблон коміту не увімкнений — виконай ./advent setup")
@@ -163,6 +189,10 @@ def _check_git() -> bool:
 	else:
 		ui.warn("Git LFS не налаштований — виконай ./advent setup")
 		good = False
+	if host.current_platform() == "windows":
+		claude_skills = proc.ROOT / ".claude" / "skills"
+		if not claude_skills.is_dir():
+			ui.warn(".claude/skills не є симлінком/папкою (увімкни Developer Mode і git config core.symlinks true)")
 	return good
 
 
@@ -171,7 +201,7 @@ def _check_vulkan() -> None:
 	if text is None:
 		ui.warn("vulkaninfo недоступний або Vulkan-драйвер не знайдено")
 		if host.current_platform() == "macos":
-			ui.hint("на macOS потрібен MoltenVK: brew install molten-vk")
+			ui.hint("на macOS потрібні vulkan-loader і MoltenVK: brew install vulkan-loader molten-vk")
 		return
 	api = re.search(r"Vulkan Instance Version:\s*([\d.]+)", text)
 	gpus = re.findall(r"deviceName\s*=\s*(.+)", text)

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 
 from advent import host, presets, proc, ui
 from advent.cli import add_command
@@ -22,7 +21,7 @@ def _nvim(args) -> int:
 	if kind == "посилання":
 		ui.hint("./advent build з іншим пресетом сам переведе посилання на нього")
 	else:
-		ui.hint("це копія (немає прав на symlink): після зміни файлів повтори ./advent ide nvim")
+		ui.hint("це копія (немає прав на symlink): ./advent build оновлює її автоматично")
 	ui.hint("перезапусти clangd у Neovim: :LspRestart")
 	return 0
 
@@ -31,9 +30,12 @@ def _open(path) -> None:
 	if proc.dry_run:
 		return
 	if host.current_platform() == "macos":
-		subprocess.run(["open", str(path)], check=False)
+		proc.run(["open", str(path)], check=False)
 	elif host.current_platform() == "windows":
-		os.startfile(str(path))  # type: ignore[attr-defined]
+		if hasattr(os, "startfile"):
+			os.startfile(str(path))  # type: ignore[attr-defined]
+		else:
+			proc.run(["cmd.exe", "/c", "start", "", str(path)], check=False)
 
 
 def _xcode(args) -> int:
@@ -41,8 +43,9 @@ def _xcode(args) -> int:
 		raise ui.AdventError("проєкт Xcode генерується лише на macOS")
 	presets.configure("macos-xcode", fresh=args.fresh, force=True)
 	project = presets.build_dir("macos-xcode") / "AdventEngine.xcodeproj"
-	ui.ok(f"проєкт Xcode: {project.relative_to(proc.ROOT)}")
-	ui.hint("файли .xcodeproj не комітимо; після зміни CMakeLists.txt повтори ./advent ide xcode")
+	if not proc.dry_run:
+		ui.ok(f"проєкт Xcode: {project.relative_to(proc.ROOT)}")
+		ui.hint("файли .xcodeproj не комітимо; після зміни CMakeLists.txt повтори ./advent ide xcode")
 	if not args.no_open:
 		_open(project)
 	return 0
@@ -57,7 +60,8 @@ def _vs(args) -> int:
 	if not solution.exists():
 		candidates = sorted(presets.build_dir("windows-vs").glob("AdventEngine.sln*"))
 		solution = candidates[0] if candidates else solution
-	ui.ok(f"рішення Visual Studio: {solution.relative_to(proc.ROOT)}")
+	if not proc.dry_run:
+		ui.ok(f"рішення Visual Studio: {solution.relative_to(proc.ROOT)}")
 	if not args.no_open:
 		_open(solution)
 	return 0

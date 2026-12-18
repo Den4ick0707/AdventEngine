@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from typing import Optional
 
 
 def _setup_streams() -> None:
@@ -23,27 +24,48 @@ def _enable_windows_ansi() -> bool:
 		import ctypes
 
 		kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
-		handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
-		mode = ctypes.c_uint32()
-		if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-			return False
-		return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+		enabled = False
+		for std_id in (-11, -12):  # STD_OUTPUT_HANDLE, STD_ERROR_HANDLE
+			handle = kernel32.GetStdHandle(std_id)
+			mode = ctypes.c_uint32()
+			if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+				if kernel32.SetConsoleMode(handle, mode.value | 0x0004):  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+					enabled = True
+		return enabled
 	except Exception:
 		return False
 
 
 _setup_streams()
 
-_use_color = sys.stdout.isatty() and "NO_COLOR" not in os.environ and _enable_windows_ansi()
+_windows_ansi = _enable_windows_ansi()
+_color_override: Optional[bool] = None
 
 
-def set_color(enabled: bool) -> None:
-	global _use_color
-	_use_color = enabled
+def color_allowed() -> bool:
+	"""True when ANSI colors are permitted by environment and --no-color override."""
+	if _color_override is not None:
+		return _color_override
+	# no-color.org: ignore empty NO_COLOR="".
+	if os.environ.get("NO_COLOR"):
+		return False
+	if os.environ.get("TERM") == "dumb":
+		return False
+	return _windows_ansi
 
 
-def _paint(code: str, text: str) -> str:
-	return f"\033[{code}m{text}\033[0m" if _use_color else text
+def _use_color_for(stream) -> bool:
+	return color_allowed() and stream.isatty()
+
+
+def set_color(enabled: Optional[bool]) -> None:
+	global _color_override
+	_color_override = enabled
+
+
+def _paint(code: str, text: str, stream=None) -> str:
+	target = sys.stdout if stream is None else stream
+	return f"\033[{code}m{text}\033[0m" if _use_color_for(target) else text
 
 
 def bold(text: str) -> str:
@@ -83,11 +105,11 @@ def ok(text: str) -> None:
 
 
 def warn(text: str) -> None:
-	print(yellow("⚠ ") + text, file=sys.stderr)
+	print(_paint("33", "⚠ " + text, sys.stderr), file=sys.stderr)
 
 
 def error(text: str) -> None:
-	print(red("✗ ") + text, file=sys.stderr)
+	print(_paint("31", "✗ " + text, sys.stderr), file=sys.stderr)
 
 
 def hint(text: str) -> None:

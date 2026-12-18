@@ -1,6 +1,6 @@
 # AdventEngine code formatting.
 # Human-readable description of these rules: docs/style/Cpp.md
-# Requires clang-format 18+.
+# Requires clang-format 23.x (installed via uv; minimum 18+).
 ---
 Language: Cpp
 BasedOnStyle: LLVM
@@ -52,9 +52,10 @@ EmptyLineAfterAccessModifier: Never
 InsertNewlineAtEOF: true
 
 # ---------- Includes ----------
-# Order: own header -> engine -> vendor libraries -> standard library -> everything else.
+# Order: own header -> engine -> volk/vulkan -> other vendor -> standard library -> everything else.
 SortIncludes: CaseSensitive
 IncludeBlocks: Regroup
+IncludeIsMainRegex: '(Tests?)?$'
 IncludeCategories:
   # Public engine headers
   - Regex: '^["<]advent/'
@@ -62,15 +63,18 @@ IncludeCategories:
   # Private/local engine headers
   - Regex: '^"'
     Priority: 2
-  # Vendor libraries
-  - Regex: '^<(GLFW|glm|spdlog|fmt|volk|vulkan|vk_mem_alloc|doctest|stb_)'
+  # Volk / Vulkan headers must precede GLFW (glfwCreateWindowSurface) and VMA
+  - Regex: '^<(volk\.h|vulkan/)'
     Priority: 3
+  # Other vendor libraries
+  - Regex: '^<(GLFW|glm|spdlog|fmt|vk_mem_alloc|doctest|stb_)'
+    Priority: 4
   # Standard library (no extension)
   - Regex: '^<[a-z_]+>$'
-    Priority: 4
+    Priority: 5
   # Anything else (system/platform headers)
   - Regex: '.*'
-    Priority: 5
+    Priority: 6
 
 # ---------- Misc ----------
 AlignAfterOpenBracket: Align

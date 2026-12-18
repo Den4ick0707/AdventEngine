@@ -8,6 +8,29 @@ if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)
+	# Enforce documented minimum C++23 compiler versions early (docs/Building.md).
+	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "14.0")
+		message(
+			FATAL_ERROR
+				"GCC ${CMAKE_CXX_COMPILER_VERSION} is too old; AdventEngine requires GCC 14+ (docs/Building.md)."
+		)
+	elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "18.0")
+		message(
+			FATAL_ERROR
+				"Clang ${CMAKE_CXX_COMPILER_VERSION} is too old; AdventEngine requires Clang 18+ (docs/Building.md)."
+		)
+	elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "16.0")
+		message(
+			FATAL_ERROR
+				"Apple Clang ${CMAKE_CXX_COMPILER_VERSION} is too old; AdventEngine requires Xcode 16+ (docs/Building.md)."
+		)
+	elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "19.40")
+		message(
+			FATAL_ERROR
+				"MSVC ${CMAKE_CXX_COMPILER_VERSION} is too old; AdventEngine requires VS 2022 17.10+ / MSVC 19.40+ (docs/Building.md)."
+		)
+	endif()
+
 	# Single-config generators (Ninja, Makefiles): default to Debug.
 	get_property(_advent_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 	if(NOT _advent_multi_config AND NOT CMAKE_BUILD_TYPE)
@@ -26,7 +49,11 @@ if(PROJECT_IS_TOP_LEVEL)
 	set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib)
 
 	# Optional compiler cache (ccache / sccache) to speed up local rebuilds and CI.
-	if(ADVENT_USE_CCACHE AND NOT CMAKE_C_COMPILER_LAUNCHER AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+	if(ADVENT_USE_CCACHE
+	   AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles"
+	   AND NOT CMAKE_C_COMPILER_LAUNCHER
+	   AND NOT CMAKE_CXX_COMPILER_LAUNCHER
+	)
 		find_program(_advent_ccache NAMES ccache sccache)
 		if(_advent_ccache)
 			set(CMAKE_C_COMPILER_LAUNCHER ${_advent_ccache})
@@ -58,8 +85,9 @@ function(advent_target_defaults target)
 	target_compile_features(${target} PUBLIC cxx_std_23)
 	set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF CXX_SCAN_FOR_MODULES OFF)
 	if(MSVC)
-		# UTF-8 sources, correct __cplusplus, standard-conforming preprocessor.
-		target_compile_options(${target} PRIVATE /utf-8 /Zc:__cplusplus /Zc:preprocessor)
+		# UTF-8 sources, correct __cplusplus, standard-conforming preprocessor (PUBLIC for future __VA_OPT__ macros).
+		target_compile_options(${target} PRIVATE /utf-8 $<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus>)
+		target_compile_options(${target} PUBLIC /Zc:preprocessor)
 	endif()
 	advent_set_warnings(${target})
 	advent_enable_sanitizers(${target})

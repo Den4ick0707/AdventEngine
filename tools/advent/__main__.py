@@ -15,7 +15,9 @@ import os
 # Do not litter the repository with __pycache__ folders.
 sys.dont_write_bytecode = True
 # Import the tool as the `advent` package from tools/, not as loose modules from tools/advent/.
-sys.path[0] = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_tools_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _tools_dir not in sys.path:
+	sys.path.insert(0, _tools_dir)
 
 from advent.cli import main  # noqa: E402
 

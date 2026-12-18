@@ -20,6 +20,7 @@ Read before acting:
    - Full libraries: `git subtree add --squash --prefix=vendor/<lib> <url> <tag>` (or `git subtree pull --squash ...`).
    - Single-header libraries (e.g., `doctest`, `stb`): copy header + upstream `LICENSE` into `vendor/<lib>/`.
    - Never delete upstream docs/tests/examples from subtree repos (ADR 0011) and never change line endings (`vendor/** -text -eol` in `.gitattributes`).
+   - Check new/updated subtrees for upstream `.gitattributes` rules that override `vendor/** -text -eol` or nested `AGENTS.md`/`CLAUDE.md`/`.cursorrules` files that conflict with AdventEngine rules.
    - Keep `Vulkan-Headers` and `volk` strictly on the same Vulkan SDK tag.
 2. **Wire in `cmake/Dependencies.cmake`:**
    - Use `add_subdirectory(${_vendor}/<lib> EXCLUDE_FROM_ALL SYSTEM)` with library tests/examples/install disabled.
@@ -41,8 +42,5 @@ Read before acting:
 ## Verification
 
 ```bash
-./advent format --check
-./advent build --fresh
-./advent test
-./advent docs --strict
+./advent check --fresh
 ```

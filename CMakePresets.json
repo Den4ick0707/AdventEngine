@@ -92,7 +92,8 @@
       },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "cl",
-        "CMAKE_CXX_COMPILER": "cl"
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded"
       }
     },
     {
@@ -183,10 +184,7 @@
         "base",
         "windows",
         "debug"
-      ],
-      "cacheVariables": {
-        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded"
-      }
+      ]
     },
     {
       "name": "windows-release",
@@ -251,6 +249,7 @@
       "inherits": [
         "windows"
       ],
+      "generator": "Visual Studio 17 2022",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "architecture": {
         "value": "x64",
@@ -258,7 +257,8 @@
       },
       "cacheVariables": {
         "CMAKE_C_COMPILER": null,
-        "CMAKE_CXX_COMPILER": null
+        "CMAKE_CXX_COMPILER": null,
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": null
       }
     }
   ],

@@ -10,9 +10,15 @@ namespace advent::core {
 /// @brief Semantic version number (docs/Versioning.md).
 /// @ingroup Core
 struct Version {
-	std::uint32_t major; ///< Incompatible API changes.
-	std::uint32_t minor; ///< New backwards-compatible features.
-	std::uint32_t patch; ///< Bug fixes.
+	// Note: never invoke `major`/`minor` with function-call syntax when POSIX <sys/sysmacros.h> or <sys/types.h>
+	// headers are included, as they define function-like `major(dev)` / `minor(dev)` macros.
+	std::uint32_t major = 0; ///< Incompatible API changes.
+	std::uint32_t minor = 0; ///< New backwards-compatible features.
+	std::uint32_t patch = 0; ///< Bug fixes.
+
+	/// @brief Compares two semantic versions for equality.
+	/// @return True when major, minor and patch all match.
+	[[nodiscard]] constexpr bool operator==(const Version&) const = default;
 };
 
 /// @brief Version of this engine build.

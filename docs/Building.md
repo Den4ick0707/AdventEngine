@@ -76,10 +76,10 @@ cmake --list-presets              # пресети, доступні на цій
 
 | Опція | За замовчуванням | Що робить |
 |---|---|---|
-| `ADVENT_BUILD_SANDBOX` | `ON` | Збирати sandbox |
-| `ADVENT_BUILD_TESTS` | `ON` | Збирати тести |
+| `ADVENT_BUILD_SANDBOX` | `ON` (top-level) | Збирати sandbox |
+| `ADVENT_BUILD_TESTS` | `ON` (top-level) | Збирати тести |
 | `ADVENT_COMPILE_SHADERS` | `ON` | Компілювати шейдери (потрібен `glslc`; якщо його немає — попередження, без помилки) |
-| `ADVENT_REQUIRE_SHADERS` | `OFF` | Завершити конфігурацію помилкою, якщо `glslc` не знайдено (увімкнено в CI і Release) |
+| `ADVENT_REQUIRE_SHADERS` | `OFF` | Завершити конфігурацію помилкою, якщо `glslc` не знайдено (увімкнено в `ci.yml` і `release.yml`, не в локальних `*-release` пресетах) |
 | `ADVENT_WARNINGS_AS_ERRORS` | `OFF` | Попередження в коді рушія — помилки (увімкнено в CI та `./advent build -W`) |
 | `ADVENT_USE_CCACHE` | `ON` (top-level) | Автоматично підключати `ccache` / `sccache`, якщо встановлено |
 | `ADVENT_USE_FAST_LINKER` | `ON` (top-level) | Автоматично використовувати `mold` або `lld` на Linux, якщо доступно |
@@ -96,7 +96,7 @@ cmake --list-presets              # пресети, доступні на цій
 ### Linux
 GLFW збирається з підтримкою і Wayland, і X11 — потрібні їхні заголовки:
 - **Arch:** уже є в системі разом із `wayland` і `libx11`;
-- **Ubuntu / Debian:** `sudo apt install libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols`.
+- **Ubuntu / Debian:** `sudo apt install libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols`. (Завдяки `GLFW_INCLUDE_NONE` системні заголовки OpenGL `libgl-dev` не потрібні.)
 
 ### macOS
 - Компілятор — Apple Clang з Xcode або Command Line Tools (`xcode-select --install`).

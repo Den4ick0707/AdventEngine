@@ -1,6 +1,6 @@
 # Документація AdventEngine
 
-Тут зібрано правила команди, рішення та довідка по рушію.
+Тут зібрано правила команди, рішення та довідник рушія.
 Ці сторінки також входять до HTML-документації, яку генерує Doxygen (разом зі списком класів і файлів).
 
 **Новий учасник?** Почни з [Tooling.md](Tooling.md) (налаштування) → [style/](style/README.md) → [GitWorkflow.md](GitWorkflow.md).
@@ -20,7 +20,7 @@
 
 | Документ | Про що |
 |---|---|
-| [Roadmap.md](Roadmap.md) | Дорожня карта розвитку рушія по фазах (`v0.2.0` → `v1.0.0`) |
+| [Roadmap.md](Roadmap.md) | Дорожня карта розвитку рушія за фазами (`v0.2.0` → `v1.0.0`) |
 | [Building.md](Building.md) | Збірка на Linux / macOS / Windows, пресети, опції CMake |
 | [Architecture.md](Architecture.md) | Папки, цілі збірки, модулі рушія |
 | [Libraries.md](Libraries.md) | Сторонні бібліотеки: правила використання в коді |
@@ -33,7 +33,7 @@
 | [decisions/README.md](decisions/README.md) | Журнал архітектурних рішень (ADR): що і **чому** ми обрали |
 | [design/README.md](design/README.md) | Дизайн-специфікації підсистем (RFC / API / кросплатформні обмеження) |
 
-Готові шаблони документів (`doc.md`, `spec.md`, `credits.md`, `module_overview.md`) лежать у `docs/templates/`.
+Готові шаблони документів (`doc.md`, `spec.md`, `credits.md`, `module_overview.md` для `docs/design/`) лежать у `docs/templates/`.
 
 ## Правило «одного джерела»
 

@@ -5,17 +5,17 @@ function(advent_set_warnings target)
 	if(MSVC)
 		set(_warnings
 			/W4
-			/permissive-
 			/w14242 # conversion, possible loss of data
-			/w14254 # operator conversion, possible loss of data
-			/w14263 # member function does not override any base class virtual function
-			/w14265 # class has virtual functions, but destructor is not virtual
 			/w14287 # unsigned/negative constant mismatch
 			/w14296 # expression is always true/false
 			/w14311 # pointer truncation
 			/w14826 # conversion is sign-extended
 			/w14905 # wide string literal cast to LPSTR
-			/w14928 # illegal copy-initialization
+			$<$<COMPILE_LANGUAGE:CXX>:/permissive->
+			$<$<COMPILE_LANGUAGE:CXX>:/w14254> # operator conversion, possible loss of data
+			$<$<COMPILE_LANGUAGE:CXX>:/w14263> # member function does not override any base class virtual function
+			$<$<COMPILE_LANGUAGE:CXX>:/w14265> # class has virtual functions, but destructor is not virtual
+			$<$<COMPILE_LANGUAGE:CXX>:/w14928> # illegal copy-initialization
 		)
 		if(ADVENT_WARNINGS_AS_ERRORS)
 			list(APPEND _warnings /WX)
@@ -26,10 +26,7 @@ function(advent_set_warnings target)
 			-Wextra
 			-Wpedantic
 			-Wshadow
-			-Wnon-virtual-dtor
-			-Wold-style-cast
 			-Wcast-align
-			-Woverloaded-virtual
 			-Wconversion
 			-Wsign-conversion
 			-Wnull-dereference
@@ -37,7 +34,10 @@ function(advent_set_warnings target)
 			-Wformat=2
 			-Wimplicit-fallthrough
 			-Wundef
-			-Wextra-semi
+			$<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
+			$<$<COMPILE_LANGUAGE:CXX>:-Wold-style-cast>
+			$<$<COMPILE_LANGUAGE:CXX>:-Woverloaded-virtual>
+			$<$<COMPILE_LANGUAGE:CXX>:-Wextra-semi>
 		)
 		if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 			list(

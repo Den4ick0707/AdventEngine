@@ -17,9 +17,10 @@ Read the authoritative project docs first:
 ## Core Engine Rules
 
 1. **Strict API isolation:**
-   - All Vulkan/volk/VMA/GLFW headers live strictly inside `engine/src/` (`PRIVATE`). Never expose `Vk*` or `Vma*` types in `engine/include/advent/`.
+   - All Vulkan/volk/VMA/GLFW/`stb_image`/relative `vendor/` headers live strictly inside `engine/src/` (`PRIVATE`). Never expose `Vk*` or `Vma*` types in `engine/include/advent/`.
 2. **Dynamic loading via `volk` only:**
-   - Include `<volk.h>`, never `<vulkan/vulkan.h>`. `VK_NO_PROTOTYPES` is defined privately on `advent_engine`.
+   - Include `<volk.h>`, never `<vulkan/vulkan.h>`. `VK_NO_PROTOTYPES` and `GLFW_INCLUDE_NONE` are defined privately on `advent_engine`.
+   - Keep `<volk.h>` above `<GLFW/glfw3.h>` and `<vk_mem_alloc.h>` (enforced by `.clang-format` so `glfwCreateWindowSurface` stays visible).
    - Call sequence: `volkInitialize()` → `vkCreateInstance` → `volkLoadInstance(instance)` → create device → `volkLoadDevice(device)`.
 3. **Memory via VMA only:**
    - Allocate buffers and images through `VulkanMemoryAllocator`, never raw `vkAllocateMemory`.
@@ -41,9 +42,18 @@ Read the authoritative project docs first:
 
 ```bash
 ./advent shaders
-./advent build
+./advent check
+```
+
+Individual steps:
+
+```bash
+./advent format --check
+./advent check --guards-only
+./advent build -W
 ./advent test
-./advent lint --warnings-as-errors
+./advent lint --all --warnings-as-errors
+./advent docs --strict
 ```
 
 When debugging GPU issues, verify `VK_LAYER_KHRONOS_validation` via `./advent doctor` and check for zero validation warnings in console output.

@@ -9,14 +9,14 @@
   `engine/include/` і не видні іграм — усе, що стосується Vulkan, ізольовано в реалізації рушія.
 - **Функції Vulkan — лише через volk.** `Advent::Engine` визначає `VK_NO_PROTOTYPES` (приватно), тож прямі
   виклики `vkCreateInstance` із системної бібліотеки неможливі — це навмисно.
-- Підключати `<volk.h>`, а не `<vulkan/vulkan.h>`.
+- Підключати `<volk.h>`, а не `<vulkan/vulkan.h>`. `.clang-format` автоматично ставить `<volk.h>` вище за `<GLFW/glfw3.h>` і `<vk_mem_alloc.h>`.
 - Порядок: `volkInitialize()` → `vkCreateInstance` → `volkLoadInstance(instance)` → створення пристрою →
   `volkLoadDevice(device)` (найшвидші виклики для одного пристрою).
 - Версія заголовків і volk — з одного тегу Vulkan SDK; оновлювати лише разом.
 
 ## VulkanMemoryAllocator (VMA)
 
-- Під'єднана як **`PRIVATE`** деталь реалізації рендера.
+- Під'єднана як **`PRIVATE`** деталь реалізації рендерера.
 - Уся пам'ять GPU (буфери, зображення) — через VMA, не через `vkAllocateMemory` напряму.
 - Реалізація компілюється **в одному** `.cpp` рушія: `#define VMA_IMPLEMENTATION` перед `#include <vk_mem_alloc.h>`.
 - Оскільки функції Vulkan дає volk: `VMA_STATIC_VULKAN_FUNCTIONS 0`, `VMA_DYNAMIC_VULKAN_FUNCTIONS 1`,
@@ -27,7 +27,8 @@
 - Під'єднаний до рушія як **`PRIVATE`**: типи GLFW (`GLFWwindow*`) не можуть з'являтися в публічних
   заголовках `engine/include/`. Вікно й ввід рушій описує своїми типами, а GLFW використовується лише
   всередині модуля `platform`.
-- Vulkan-поверхня — через `glfwCreateWindowSurface`.
+- `Advent::Engine` визначає `GLFW_INCLUDE_NONE` (не тягне заголовки OpenGL).
+- Vulkan-поверхня — через `glfwCreateWindowSurface` (потрібен `<volk.h>` перед `<GLFW/glfw3.h>`, що гарантує `.clang-format`).
 
 ## GLM
 
@@ -47,8 +48,9 @@
 
 ## stb_image
 
+- Під'єднана як **`PRIVATE`** деталь реалізації (`stb_*.h` заборонені в `engine/include/advent/`).
 - Реалізація — в одному `.cpp` модуля ресурсів: `#define STB_IMAGE_IMPLEMENTATION`.
-- Таргет: `stb::image` (лише заголовки).
+- Ціль: `stb::image` (лише заголовки).
 
 ## doxygen-awesome-css
 

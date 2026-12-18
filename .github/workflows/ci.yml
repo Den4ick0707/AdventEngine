@@ -5,7 +5,7 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 concurrency:
@@ -16,39 +16,13 @@ permissions:
   contents: read
 
 jobs:
-  pr-title:
-    name: PR Title
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Validate Conventional Commit PR title
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
-
-          title = os.environ.get("PR_TITLE", "").strip()
-          pattern = re.compile(
-              r"^(feat|fix|refactor|perf|test|docs|build|ci|vendor|chore)(\([a-z0-9_-]+\))?!?: \S.*[^.]$"
-          )
-          if not pattern.match(title):
-              print(f"::error::PR title does not follow Conventional Commits: {title!r}")
-              print("Expected: <type>(<scope>): <description without trailing period>")
-              print("Types: feat | fix | refactor | perf | test | docs | build | ci | vendor | chore")
-              sys.exit(1)
-          if len(title) > 100:
-              print(f"::error::PR title is {len(title)} chars (limit: 100): {title!r}")
-              sys.exit(1)
-          print(f"PR title OK: {title}")
-          PY
-
   checks:
     name: Checks (Format, Docs, CLI)
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
           fetch-depth: 0
@@ -59,9 +33,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends doxygen graphviz
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
-          enable-cache: false
+          enable-cache: true
 
       - name: Install pinned formatters
         run: |
@@ -74,14 +48,14 @@ jobs:
 
       - name: Check Python 3.9 CLI compatibility and unit tests
         run: |
-          uv run --python 3.9 --no-project python -B -m py_compile tools/setup_github.py tools/advent/*.py tools/advent/commands/*.py tools/tests/*.py
+          uv run --python 3.9 --no-project python -B -m compileall -q tools
           uv run --python 3.9 --no-project python -B tools/advent/__main__.py --help >/dev/null
           uv run --python 3.9 --no-project python -B -m unittest discover -s tools/tests -v
 
       - name: Check Doxygen documentation (warnings as errors)
         run: ./advent docs --strict
 
-      - name: Check no Co-Authored-By trailers in PR commits
+      - name: Check no Co-Authored-By or AI attribution trailers in PR commits
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -90,21 +64,22 @@ jobs:
           import os, re, subprocess, sys
 
           base = f"origin/{os.environ['BASE_REF']}"
-          log = subprocess.check_output(["git", "log", f"{base}..HEAD", "--format=%H%n%B%n---END---"]).decode("utf-8", errors="replace")
+          log = subprocess.check_output(["git", "log", f"{base}..HEAD", "--format=%H%n%B%x1e"]).decode("utf-8", errors="replace")
+          bad_re = re.compile(r"^\s*(co-authored-by:|generated with claude|🤖\s*generated with)", re.IGNORECASE)
           bad = []
-          for entry in log.split("---END---"):
+          for entry in log.split("\x1e"):
               lines = [l for l in entry.strip().splitlines() if l.strip()]
               if not lines:
                   continue
               sha = lines[0][:9]
               for line in lines[1:]:
-                  if re.match(r"^\s*co-authored-by:", line, re.IGNORECASE):
+                  if bad_re.match(line):
                       bad.append((sha, line.strip()))
           if bad:
               for sha, line in bad:
                   print(f"::error::Commit {sha} contains forbidden trailer: {line!r} (authors live in AUTHORS.md)")
               sys.exit(1)
-          print("Co-Authored-By check OK")
+          print("Attribution check OK")
           PY
 
       - name: Run repository guards (LFS, assets, API boundaries, links)
@@ -116,12 +91,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
-          if [ "$BASE_REF" = "main" ] || echo "$changed" | grep -q '^vendor/'; then
+          if [ "$BASE_REF" = "main" ] || echo "$changed" | grep '^vendor/' | grep -qv '^vendor/README\.md$'; then
             {
-              echo "### ⚠️ Merge strategy: **Create a merge commit**"
+              echo "### Merge strategy: **Create a merge commit** (or check subtree)"
               echo ""
-              echo "This PR targets \`main\` or modifies \`vendor/\` (git subtree metadata)."
-              echo "Do **NOT** use Squash merge."
+              echo "This PR targets \`main\` or modifies files under \`vendor/\`."
+              echo "For \`dev -> main\` releases and \`git subtree\` PRs, do **NOT** use Squash merge."
+              echo "For a standalone \`ADVENT PATCH\` edit (without \`git subtree\` metadata), Merge commit keeps the separate \`vendor(<lib>):\` commit cleanly."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             {
@@ -134,9 +110,10 @@ jobs:
   build-linux-gcc:
     name: Linux (GCC)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
@@ -148,7 +125,7 @@ jobs:
             libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols
 
       - name: Configure ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2
         with:
           key: linux-gcc
 
@@ -168,6 +145,7 @@ jobs:
             -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-release
           ctest --preset linux-release --label-exclude gpu
+          ./build/linux-release/bin/advent_sandbox --info
 
       - name: Build & test (ASan + UBSan)
         run: |
@@ -181,9 +159,10 @@ jobs:
   build-linux-clang:
     name: Linux (Clang + Tidy)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
@@ -202,7 +181,7 @@ jobs:
           clang-tidy --version
 
       - name: Configure ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2
         with:
           key: linux-clang-20
 
@@ -216,6 +195,13 @@ jobs:
       - name: Static analysis (clang-tidy)
         run: ./advent lint --all --compiler=clang --warnings-as-errors
 
+      - name: Build & test (Clang Release)
+        run: |
+          cmake --preset linux-clang-release -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
+          cmake --build --preset linux-clang-release
+          ctest --preset linux-clang-release --label-exclude gpu
+          ./build/linux-clang-release/bin/advent_sandbox --info
+
       - name: Build & test (Clang ASan + UBSan)
         run: |
           cmake --preset linux-clang-asan -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
@@ -225,9 +211,10 @@ jobs:
   build-macos:
     name: macOS (Apple Silicon)
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
@@ -235,7 +222,7 @@ jobs:
         run: brew install ninja ccache shaderc
 
       - name: Configure ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2
         with:
           key: macos-arm64
 
@@ -251,6 +238,7 @@ jobs:
           cmake --preset macos-release -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset macos-release
           ctest --preset macos-release --label-exclude gpu
+          ./build/macos-release/bin/advent_sandbox --info
 
       - name: Build & test (ASan + UBSan)
         run: |
@@ -261,18 +249,21 @@ jobs:
   build-windows:
     name: Windows (MSVC)
     runs-on: windows-2022
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           lfs: false
 
       - name: Setup MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
 
       - name: Ensure Ninja is available
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
             choco install ninja -y --no-progress
           }
@@ -281,13 +272,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
-          Add-Content -Path $env:GITHUB_PATH -Value 'C:\msys64\ucrt64\bin'
-          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
-          glslc --version
+          & 'C:\msys64\ucrt64\bin\glslc.exe' --version
 
       - name: Configure ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2
         with:
           key: windows-msvc
 
@@ -315,3 +305,4 @@ jobs:
             -DADVENT_GLSLC=C:/msys64/ucrt64/bin/glslc.exe
           cmake --build --preset windows-release
           ctest --preset windows-release --label-exclude gpu
+          .\build\windows-release\bin\advent_sandbox.exe --info

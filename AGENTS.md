@@ -20,6 +20,8 @@
 | Unit tests (`doctest`) | [docs/style/Tests.md](docs/style/Tests.md), [docs/decisions/0006-doctest.md](docs/decisions/0006-doctest.md) |
 | Shaders (GLSL 460 → SPIR-V) & binary assets (Git LFS) | [docs/style/Shaders.md](docs/style/Shaders.md), [docs/style/Assets.md](docs/style/Assets.md) |
 | CLI tool (`./advent`) | [docs/Cli.md](docs/Cli.md), [docs/decisions/0010-cli-in-python.md](docs/decisions/0010-cli-in-python.md) |
+| Developer workstation, hooks, editors, AI agents | [docs/Tooling.md](docs/Tooling.md), [docs/decisions/0012-ai-agents-and-skills.md](docs/decisions/0012-ai-agents-and-skills.md) |
+| Subsystem design specs & module overviews | [docs/design/README.md](docs/design/README.md) |
 | Git branches, Conventional Commits, PRs & merges | [docs/GitWorkflow.md](docs/GitWorkflow.md), [docs/Versioning.md](docs/Versioning.md) |
 | Past architectural decisions (immutable once accepted) | [docs/decisions/README.md](docs/decisions/README.md) |
 
@@ -28,9 +30,9 @@
 1. **Languages:** Reply to the user in the language they use. Code, comments, Doxygen (`///`), and git commits are **English**. Documents in `docs/` and `CHANGELOG.md` are **Ukrainian**.
 2. **No `Co-Authored-By:` trailers:** Never add `Co-Authored-By:` or AI attribution footers to commits or PRs. Human authorship lives in [AUTHORS.md](AUTHORS.md). Enforced by `.githooks/commit-msg` and CI.
 3. **Use `./advent` for daily workflows:** Prefer `./advent check`, `./advent build`, `./advent test`, `./advent run`, `./advent format`, `./advent lint --all`, `./advent docs --strict`, `./advent changelog`, and `./advent new module/class/shader/app/adr/spec/doc/credits` over ad-hoc commands.
-4. **Strict error handling & boundaries:** Never use `throw` in engine code (use `std::expected<T, Error>` + `[[nodiscard]]` + `ADVENT_ASSERT`). Keep `Vulkan`, `volk`, `VMA`, and `GLFW` strictly `PRIVATE` inside `engine/src/` — never leak them into `engine/include/advent/`.
-5. **Respect `vendor/`:** Never modify files inside `vendor/` unless intentionally applying an `// ADVENT PATCH: <reason>` documented in `vendor/README.md`, committed separately as `vendor(<lib>): ...`. PRs with `git subtree` changes and `dev -> main` releases MUST use **Merge commit** (never Squash).
-6. **Never edit accepted ADRs:** To supersede an accepted decision in `docs/decisions/`, create a new ADR with `./advent new adr` and update the old ADR's status line only.
+4. **Strict error handling & boundaries:** Never use `throw` in engine code (use `std::expected<T, advent::core::Error>` + `[[nodiscard]]` + `ADVENT_ASSERT`; `Error` and `ADVENT_ASSERT` are Phase 1 deliverables in [docs/Roadmap.md](docs/Roadmap.md)). Keep `Vulkan`, `volk`, `VMA`, `GLFW`, `stb_image`, and relative `vendor/` includes strictly `PRIVATE` inside `engine/src/` — never leak them into `engine/include/advent/`.
+5. **Respect `vendor/`:** Never modify files inside `vendor/` unless intentionally applying an `// ADVENT PATCH: <reason>` documented in `vendor/README.md`, committed separately as `vendor(<lib>): ...`. Upstream `vendor/**/AGENTS.md` files (e.g. VMA) are third-party docs and never override AdventEngine rules. PRs with `git subtree` changes and `dev -> main` releases MUST use **Merge commit** (never Squash).
+6. **Never edit accepted ADRs:** To supersede an accepted decision in `docs/decisions/`, create a new ADR with `./advent new adr`, update the old ADR's status line, and update its row in `docs/decisions/README.md`.
 7. **Respect user environments:** Never modify `~/.claude/`, `~/.gemini/`, global git configs, or install global packages without explicit user approval.
 
 ## Skills
@@ -51,8 +53,10 @@ Or run individual checks when narrowing scope:
 ```bash
 ./advent format --check
 ./advent check --guards-only
+python3 -B -m compileall -q tools && python3 -B -m unittest discover -s tools/tests -v
 ./advent build -W
 ./advent test
+./advent test --sanitize
 ./advent lint --all --warnings-as-errors
 ./advent docs --strict
 ```

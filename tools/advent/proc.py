@@ -17,12 +17,16 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # User-installed pinned tools (`uv tool install`, `mise`) take priority over system packages
 # so every developer and CI run the exact same formatter versions.
-_PREPEND_PATHS = [
-	str(Path.home() / ".local" / "bin"),
-	str(Path.home() / ".local" / "share" / "mise" / "shims"),
-]
+try:
+	_home = Path.home()
+	_PREPEND_PATHS = [
+		str(_home / ".local" / "bin"),
+		str(_home / ".local" / "share" / "mise" / "shims"),
+	]
+except RuntimeError:
+	_PREPEND_PATHS = []
 
-# Tools installed by Homebrew or LLVM are often missing from the minimal PATH
+# Tools installed by Homebrew, LLVM or Vulkan SDK are often missing from the minimal PATH
 # that GUI apps (Xcode, Fork) give to git hooks.
 _EXTRA_PATHS = [
 	"/opt/homebrew/bin",
@@ -30,6 +34,9 @@ _EXTRA_PATHS = [
 	"/usr/local/bin",
 	"/usr/local/opt/llvm/bin",
 ]
+_vulkan_sdk = os.environ.get("VULKAN_SDK", "")
+if _vulkan_sdk:
+	_EXTRA_PATHS += [os.path.join(_vulkan_sdk, "bin"), os.path.join(_vulkan_sdk, "Bin")]
 if os.name == "nt":
 	_EXTRA_PATHS += [
 		r"C:\Program Files\LLVM\bin",
@@ -79,7 +86,7 @@ def run(
 		print(ui.dim("$ " + format_command(cmd)))
 	try:
 		result = subprocess.run([str(c) for c in cmd], cwd=str(cwd or ROOT))
-	except FileNotFoundError:
+	except (FileNotFoundError, PermissionError, OSError):
 		raise ui.AdventError(f"не вдалося запустити {cmd[0]}") from None
 	if check and result.returncode != 0:
 		raise ui.AdventError(f"команда завершилась з кодом {result.returncode}: {format_command(cmd)}", result.returncode)
@@ -98,12 +105,17 @@ def capture(cmd: Command, cwd: Optional[Path] = None, stdin: Optional[bytes] = N
 	)
 
 
-def capture_text(cmd: Command, cwd: Optional[Path] = None) -> Optional[str]:
-	"""Output of a command as text, or None if the tool is missing or failed."""
+def capture_text(cmd: Command, cwd: Optional[Path] = None, *, include_stderr: bool = False) -> Optional[str]:
+	"""Output of a command as text, or None if the tool is missing or failed.
+
+	Only falls back to stderr when ``include_stderr=True`` (for tools like ``dot -V``), so
+	warnings on stderr never corrupt structured stdout parsers (e.g. git commands).
+	"""
 	try:
 		result = capture(cmd, cwd)
 	except (FileNotFoundError, PermissionError, OSError):
 		return None
 	if result.returncode != 0:
 		return None
-	return (result.stdout or result.stderr).decode("utf-8", errors="replace")
+	raw = (result.stdout or result.stderr) if include_stderr else result.stdout
+	return raw.decode("utf-8", errors="replace")

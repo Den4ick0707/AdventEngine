@@ -1,5 +1,7 @@
 #include "advent/core/BuildInfo.hpp"
 
+#include "advent/core/Version.hpp"
+
 #include <doctest/doctest.h>
 
 #include <string>
@@ -31,10 +33,22 @@ TEST_CASE("Every linked library reports a version") {
 	}
 }
 
-TEST_CASE("vulkanLoaderVersion returns nullopt or a non-empty version string") {
-	if (const auto loader = advent::core::vulkanLoaderVersion()) {
-		CHECK_FALSE(loader->empty());
-		CHECK(loader->find('.') != std::string::npos);
+TEST_CASE("Version default-initializes to zero and supports equality") {
+	constexpr advent::core::Version kDefault{};
+	CHECK(kDefault.major == 0);
+	CHECK(kDefault.minor == 0);
+	CHECK(kDefault.patch == 0);
+	CHECK(kDefault == advent::core::Version{.major = 0, .minor = 0, .patch = 0});
+	CHECK(kDefault != advent::core::Version{.major = 0, .minor = 1, .patch = 0});
+}
+
+TEST_CASE("vulkanLoaderVersion returns nullopt or a stable non-empty version string") {
+	const auto first = advent::core::vulkanLoaderVersion();
+	const auto second = advent::core::vulkanLoaderVersion();
+	CHECK(first == second);
+	if (first) {
+		CHECK_FALSE(first->empty());
+		CHECK(first->find('.') != std::string::npos);
 	}
 }
 

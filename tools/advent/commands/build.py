@@ -9,6 +9,15 @@ from advent.commands import docs
 
 def run(args) -> int:
 	if args.what == "docs":
+		if (
+			args.config != "debug"
+			or args.compiler is not None
+			or args.sanitize
+			or args.fresh
+			or args.target != "all"
+			or args.warnings_as_errors
+		):
+			ui.warn("параметри збірки коду (-c/-t/--compiler/--sanitize/--fresh/-W) ігноруються для ./advent build docs")
 		return docs.run(args)
 	if args.open or args.serve or args.strict or args.port != 8000:
 		ui.warn("параметри --open/--serve/--port/--strict працюють лише з ./advent build docs")
