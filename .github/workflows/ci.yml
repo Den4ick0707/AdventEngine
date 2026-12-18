@@ -66,16 +66,17 @@ jobs:
       - name: Install pinned formatters
         run: |
           uv tool install "clang-format==23.*"
-          uv tool install "cmakelang[YAML]"
+          uv tool install "cmakelang[YAML]==0.6.13"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check C++ and CMake formatting
         run: ./advent format --check
 
-      - name: Check Python 3.9 CLI compatibility
+      - name: Check Python 3.9 CLI compatibility and unit tests
         run: |
-          uv run --python 3.9 --no-project python -B -m py_compile tools/advent/*.py tools/advent/commands/*.py
+          uv run --python 3.9 --no-project python -B -m py_compile tools/setup_github.py tools/advent/*.py tools/advent/commands/*.py tools/tests/*.py
           uv run --python 3.9 --no-project python -B tools/advent/__main__.py --help >/dev/null
+          uv run --python 3.9 --no-project python -B -m unittest discover -s tools/tests -v
 
       - name: Check Doxygen documentation (warnings as errors)
         run: ./advent docs --strict
@@ -106,30 +107,29 @@ jobs:
           print("Co-Authored-By check OK")
           PY
 
-      - name: Check no large files outside Git LFS
-        run: |
-          python3 - <<'PY'
-          import subprocess, sys
-          from pathlib import Path
+      - name: Run repository guards (LFS, assets, API boundaries, links)
+        run: ./advent check --guards-only
 
-          max_bytes = 5 * 1024 * 1024
-          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
-          bad = []
-          for rel in tracked:
-              if not rel or rel.startswith("vendor/"):
-                  continue
-              p = Path(rel)
-              if not p.is_file() or p.stat().st_size <= max_bytes:
-                  continue
-              attr = subprocess.check_output(["git", "check-attr", "filter", "--", rel]).decode("utf-8").strip()
-              if not attr.endswith(": lfs"):
-                  bad.append((rel, p.stat().st_size))
-          if bad:
-              for rel, size in bad:
-                  print(f"::error::{rel} is {size // (1024 * 1024)} MB and not tracked by Git LFS")
-              sys.exit(1)
-          print("Large file check OK")
-          PY
+      - name: Merge strategy reminder
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+          if [ "$BASE_REF" = "main" ] || echo "$changed" | grep -q '^vendor/'; then
+            {
+              echo "### ⚠️ Merge strategy: **Create a merge commit**"
+              echo ""
+              echo "This PR targets \`main\` or modifies \`vendor/\` (git subtree metadata)."
+              echo "Do **NOT** use Squash merge."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Merge strategy: **Squash and merge**"
+              echo ""
+              echo "Normal PR into \`dev\`. Use **Squash and merge** so history stays clean."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   build-linux-gcc:
     name: Linux (GCC)
@@ -156,16 +156,16 @@ jobs:
         run: |
           cmake --preset linux-debug \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DADVENT_WARNINGS_AS_ERRORS=ON
+            -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-debug
           ctest --preset linux-debug --label-exclude gpu
-          ./build/linux-debug/bin/advent_sandbox
+          ./build/linux-debug/bin/advent_sandbox --info
 
       - name: Build & test (Release)
         run: |
           cmake --preset linux-release \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DADVENT_WARNINGS_AS_ERRORS=ON
+            -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-release
           ctest --preset linux-release --label-exclude gpu
 
@@ -173,10 +173,10 @@ jobs:
         run: |
           cmake --preset linux-asan \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DADVENT_WARNINGS_AS_ERRORS=ON
+            -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-asan
           ctest --preset linux-asan --label-exclude gpu
-          ./build/linux-asan/bin/advent_sandbox
+          ./build/linux-asan/bin/advent_sandbox --info
 
   build-linux-clang:
     name: Linux (Clang + Tidy)
@@ -191,27 +191,34 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang clang-tidy lld ninja-build ccache glslc \
+            clang-20 clang-tidy-20 lld-20 ninja-build ccache glslc \
             libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 100
+          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 100
+          sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-20 100
+          sudo update-alternatives --install /usr/bin/lld lld /usr/bin/lld-20 100
+          sudo update-alternatives --install /usr/bin/ld.lld ld.lld /usr/bin/ld.lld-20 100
+          clang++ --version
+          clang-tidy --version
 
       - name: Configure ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: linux-clang
+          key: linux-clang-20
 
       - name: Build & test (Clang Debug)
         run: |
-          cmake --preset linux-clang-debug -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset linux-clang-debug -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-clang-debug
           ctest --preset linux-clang-debug --label-exclude gpu
-          ./build/linux-clang-debug/bin/advent_sandbox
+          ./build/linux-clang-debug/bin/advent_sandbox --info
 
       - name: Static analysis (clang-tidy)
         run: ./advent lint --all --compiler=clang --warnings-as-errors
 
       - name: Build & test (Clang ASan + UBSan)
         run: |
-          cmake --preset linux-clang-asan -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset linux-clang-asan -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset linux-clang-asan
           ctest --preset linux-clang-asan --label-exclude gpu
 
@@ -234,20 +241,20 @@ jobs:
 
       - name: Build & test (Debug)
         run: |
-          cmake --preset macos-debug -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset macos-debug -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset macos-debug
           ctest --preset macos-debug --label-exclude gpu
-          ./build/macos-debug/bin/advent_sandbox
+          ./build/macos-debug/bin/advent_sandbox --info
 
       - name: Build & test (Release)
         run: |
-          cmake --preset macos-release -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset macos-release -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset macos-release
           ctest --preset macos-release --label-exclude gpu
 
       - name: Build & test (ASan + UBSan)
         run: |
-          cmake --preset macos-asan -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset macos-asan -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset macos-asan
           ctest --preset macos-asan --label-exclude gpu
 
@@ -270,6 +277,15 @@ jobs:
             choco install ninja -y --no-progress
           }
 
+      - name: Install glslc (shaderc)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\msys64\ucrt64\bin'
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+          glslc --version
+
       - name: Configure ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -280,16 +296,22 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --preset windows-debug -DADVENT_WARNINGS_AS_ERRORS=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+          cmake --preset windows-debug `
+            -DADVENT_WARNINGS_AS_ERRORS=ON `
+            -DADVENT_REQUIRE_SHADERS=ON `
+            -DADVENT_GLSLC=C:/msys64/ucrt64/bin/glslc.exe
           cmake --build --preset windows-debug
           ctest --preset windows-debug --label-exclude gpu
-          .\build\windows-debug\bin\advent_sandbox.exe
+          .\build\windows-debug\bin\advent_sandbox.exe --info
 
       - name: Build & test (Release)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --preset windows-release -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset windows-release `
+            -DADVENT_WARNINGS_AS_ERRORS=ON `
+            -DADVENT_REQUIRE_SHADERS=ON `
+            -DADVENT_GLSLC=C:/msys64/ucrt64/bin/glslc.exe
           cmake --build --preset windows-release
           ctest --preset windows-release --label-exclude gpu

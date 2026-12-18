@@ -26,11 +26,14 @@
 | [Libraries.md](Libraries.md) | Сторонні бібліотеки: правила використання в коді |
 | [vendor/README.md](../vendor/README.md) | Версії бібліотек і наші правки в них |
 
-## Рішення
+## Рішення та проєктування
 
 | Документ | Про що |
 |---|---|
 | [decisions/README.md](decisions/README.md) | Журнал архітектурних рішень (ADR): що і **чому** ми обрали |
+| [design/README.md](design/README.md) | Дизайн-специфікації підсистем (RFC / API / кросплатформні обмеження) |
+
+Готові шаблони документів (`doc.md`, `spec.md`, `credits.md`, `module_overview.md`) лежать у `docs/templates/`.
 
 ## Правило «одного джерела»
 

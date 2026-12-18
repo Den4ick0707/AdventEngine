@@ -13,6 +13,7 @@ project(
 option(ADVENT_BUILD_SANDBOX "Build the sandbox application" ${PROJECT_IS_TOP_LEVEL})
 option(ADVENT_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(ADVENT_COMPILE_SHADERS "Compile GLSL shaders to SPIR-V" ON)
+option(ADVENT_REQUIRE_SHADERS "Fail configure if glslc is missing while shader compilation is enabled" OFF)
 option(ADVENT_WARNINGS_AS_ERRORS "Treat compiler warnings in engine code as errors" OFF)
 option(ADVENT_USE_CCACHE "Use ccache/sccache if available" ${PROJECT_IS_TOP_LEVEL})
 option(ADVENT_USE_FAST_LINKER "Use mold/lld on Linux if available" ${PROJECT_IS_TOP_LEVEL})
@@ -44,12 +45,18 @@ file(
 	${_advent_shader_dir}/*.task
 	${_advent_shader_dir}/*.mesh
 )
+get_property(_advent_shader_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(_advent_shader_multi_config)
+	set(_advent_shader_output_dir ${PROJECT_BINARY_DIR}/shaders/$<CONFIG>)
+else()
+	set(_advent_shader_output_dir ${PROJECT_BINARY_DIR}/shaders)
+endif()
 advent_add_shaders(
 	advent_shaders
 	BASE_DIR
 	${_advent_shader_dir}
 	OUTPUT_DIR
-	${PROJECT_BINARY_DIR}/shaders
+	${_advent_shader_output_dir}
 	SOURCES
 	${_advent_shader_sources}
 )

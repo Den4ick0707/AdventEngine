@@ -27,7 +27,7 @@ struct BuildInfo {
 };
 
 /// @brief Returns information about the current build.
-/// @return Version, configuration, platform and compiler of this binary.
+/// @return Version, git commit, configuration, platform and compiler of this binary.
 /// @ingroup Core
 [[nodiscard]] BuildInfo buildInfo();
 
@@ -38,6 +38,7 @@ struct BuildInfo {
 
 /// @brief Version of the Vulkan loader installed in the system.
 /// @return The version as "1.4.363", or std::nullopt if no Vulkan loader is available.
+/// @note Safe to call both before and after the renderer initializes Vulkan.
 /// @ingroup Core
 [[nodiscard]] std::optional<std::string> vulkanLoaderVersion();
 

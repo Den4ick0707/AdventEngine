@@ -1,0 +1,15 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(push_constant) uniform PushConstants {
+	uvec2 dispatchSize;
+} pc;
+
+void main() {
+	const uvec2 coord = gl_GlobalInvocationID.xy;
+	if (coord.x >= pc.dispatchSize.x || coord.y >= pc.dispatchSize.y) {
+		return;
+	}
+	// TODO(author): implement compute work for ${name}.
+}

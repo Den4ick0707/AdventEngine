@@ -20,6 +20,7 @@ Always treat `docs/` as the single source of truth. Before editing, read:
 1. **Scaffold via CLI (never hand-write boilerplate):**
    - New module: `./advent new module <module>` → then update the module table in `docs/Architecture.md` and `docs/Documentation.md`.
    - New class: `./advent new class <module>/<Class>` (add `--header-only` or `--no-test` only when appropriate).
+   - New shader / app / spec / doc / credits: `./advent new shader|app|spec|doc|credits ...`.
 2. **Register files explicitly in CMake:**
    - Add `.cpp` files to `engine/CMakeLists.txt` and `*Tests.cpp` to `tests/CMakeLists.txt`.
    - Never use `file(GLOB ...)` for C++ source files.
@@ -35,10 +36,17 @@ Always treat `docs/` as the single source of truth. Before editing, read:
 Run the full local gate before finishing:
 
 ```bash
+./advent check
+```
+
+Individual steps:
+
+```bash
 ./advent format --check
-./advent build
+./advent check --guards-only
+./advent build -W
 ./advent test
 ./advent test --sanitize
-./advent lint --warnings-as-errors
+./advent lint --all --warnings-as-errors
 ./advent docs --strict
 ```

@@ -24,6 +24,7 @@ INPUT                  = README.md \
                          vendor/README.md
 FILE_PATTERNS          = *.hpp *.md
 RECURSIVE              = YES
+EXCLUDE                = docs/templates
 EXCLUDE_PATTERNS       = */vendor/*/*
 INPUT_ENCODING         = UTF-8
 USE_MDFILE_AS_MAINPAGE = ./README.md
@@ -60,7 +61,7 @@ ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = NO
 
 #---------------------------------------------------------------------------
-# Warnings (become errors in CI later: WARN_AS_ERROR = FAIL_ON_WARNINGS)
+# Warnings (enforced as errors in CI and ./advent check via ./advent docs --strict)
 #---------------------------------------------------------------------------
 QUIET                  = YES
 WARNINGS               = YES

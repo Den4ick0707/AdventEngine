@@ -37,6 +37,7 @@ EPILOG = """\
   ./advent build                    зібрати рушій (debug)
   ./advent run                      зібрати й запустити sandbox
   ./advent test                     тести
+  ./advent check                    повна перед-PR перевірка (як у CI)
   ./advent build docs --open        документація
   ./advent new class renderer/VulkanDevice
   ./advent <команда> --help         довідка по команді"""
@@ -55,7 +56,23 @@ def _common_options() -> argparse.ArgumentParser:
 
 
 def build_parser() -> argparse.ArgumentParser:
-	from advent.commands import build, clean, docs, doctor, format, hook, ide, lint, new, run, setup, shaders, test
+	from advent.commands import (
+		build,
+		changelog,
+		check,
+		clean,
+		docs,
+		doctor,
+		format,
+		hook,
+		ide,
+		lint,
+		new,
+		run,
+		setup,
+		shaders,
+		test,
+	)
 
 	common = _common_options()
 	parser = argparse.ArgumentParser(
@@ -67,7 +84,10 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	subparsers = parser.add_subparsers(title="команди", metavar="<команда>")
 
-	for module in (setup, doctor, build, run, test, lint, shaders, format, docs, new, ide, clean, hook):
+	commands = (
+		setup, doctor, build, run, test, lint, shaders, format, docs, check, changelog, new, ide, clean, hook
+	)
+	for module in commands:
 		module.register(subparsers, common)
 	return parser
 

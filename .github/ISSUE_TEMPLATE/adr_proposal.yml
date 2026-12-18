@@ -1,0 +1,40 @@
+name: 📐 Архітектурне рішення (ADR)
+description: Пропозиція важливої зміни архітектури, бібліотеки, API або процесу розробки
+title: "adr: "
+labels: ["task"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст
+      description: Яку проблему чи питання потрібно вирішити і які є обмеження?
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Розглянуті варіанти
+      description: Коротко перелічи варіанти з плюсами й мінусами.
+      placeholder: |
+        1. Варіант A — ...
+        2. Варіант B — ...
+    validations:
+      required: true
+  - type: textarea
+    id: platforms
+    attributes:
+      label: Вплив на 3 ОС
+      description: Чи є обмеження на Linux (GCC/Clang), macOS (Apple Clang + MoltenVK) або Windows (MSVC)?
+      placeholder: |
+        - Linux: ...
+        - macOS / MoltenVK: ...
+        - Windows: ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Попередня пропозиція
+      description: Який варіант пропонуєш і чому?
+    validations:
+      required: true

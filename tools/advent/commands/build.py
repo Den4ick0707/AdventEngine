@@ -11,7 +11,12 @@ def run(args) -> int:
 	if args.what == "docs":
 		return docs.run(args)
 	preset = presets.preset_from_args(args)
-	presets.build(preset, [presets.TARGETS[args.target]], fresh=args.fresh)
+	presets.build(
+		preset,
+		[presets.TARGETS[args.target]],
+		fresh=args.fresh,
+		warnings_as_errors=args.warnings_as_errors,
+	)
 	return 0
 
 
@@ -31,6 +36,8 @@ def register(subparsers, common) -> None:
 	)
 	parser.add_argument("what", nargs="?", choices=("code", "docs"), default="code",
 	                    help="що збирати: code (за замовчуванням) або docs")
+	parser.add_argument("-W", "--warnings-as-errors", action="store_true",
+	                    help="увімкнути -DADVENT_WARNINGS_AS_ERRORS=ON (як у CI)")
 	presets.add_build_options(parser)
 	docs.add_arguments(parser)
 	parser.set_defaults(func=run)

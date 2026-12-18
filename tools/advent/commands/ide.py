@@ -39,7 +39,7 @@ def _open(path) -> None:
 def _xcode(args) -> int:
 	if host.current_platform() != "macos":
 		raise ui.AdventError("проєкт Xcode генерується лише на macOS")
-	presets.configure("macos-xcode", fresh=args.fresh)
+	presets.configure("macos-xcode", fresh=args.fresh, force=True)
 	project = presets.build_dir("macos-xcode") / "AdventEngine.xcodeproj"
 	ui.ok(f"проєкт Xcode: {project.relative_to(proc.ROOT)}")
 	ui.hint("файли .xcodeproj не комітимо; після зміни CMakeLists.txt повтори ./advent ide xcode")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import os
-from typing import List
+from typing import List, Optional
 
 from advent import host, presets, proc, ui
 from advent.cli import add_command
@@ -21,11 +21,32 @@ def _all_sources() -> List[str]:
 	return [f for f in text.splitlines() if _is_source(f)]
 
 
-def _changed_sources() -> List[str]:
+def _expand_header_modules(paths: List[str]) -> List[str]:
+	sources = set()
+	for raw in paths:
+		norm = raw.replace("\\", "/")
+		if _is_source(norm) and (proc.ROOT / norm).exists():
+			sources.add(norm)
+		elif norm.startswith("engine/include/advent/") and norm.endswith((".hpp", ".h", ".inl")):
+			parts = norm.split("/")
+			if len(parts) >= 4:
+				mod_dir = proc.ROOT / "engine" / "src" / parts[3]
+				if mod_dir.is_dir():
+					for cpp in mod_dir.rglob("*.cpp"):
+						sources.add(cpp.relative_to(proc.ROOT).as_posix())
+	return sorted(sources)
+
+
+def _changed_sources(base: Optional[str] = None) -> List[str]:
 	changed = set()
-	for cmd in (["git", "diff", "--name-only", "HEAD"], ["git", "ls-files", "--others", "--exclude-standard"]):
-		changed.update((proc.capture_text(cmd) or "").splitlines())
-	return sorted(f for f in changed if _is_source(f) and (proc.ROOT / f).exists())
+	if base:
+		merge_base = (proc.capture_text(["git", "merge-base", base, "HEAD"]) or "").strip()
+		ref = merge_base or base
+		changed.update((proc.capture_text(["git", "diff", "--name-only", ref]) or "").splitlines())
+	else:
+		changed.update((proc.capture_text(["git", "diff", "--name-only", "HEAD"]) or "").splitlines())
+	changed.update((proc.capture_text(["git", "ls-files", "--others", "--exclude-standard"]) or "").splitlines())
+	return _expand_header_modules(sorted(changed))
 
 
 def run(args) -> int:
@@ -40,9 +61,14 @@ def run(args) -> int:
 	preset = presets.preset_name(args.config, compiler, args.sanitize)
 	presets.configure(preset, fresh=args.fresh)
 
-	files = args.files or (_all_sources() if args.all else _changed_sources())
+	if args.files:
+		files = args.files
+	elif args.all:
+		files = _all_sources()
+	else:
+		files = _changed_sources(base=args.branch)
 	if not files:
-		ui.ok("змінених .cpp файлів немає (усі файли: ./advent lint --all)")
+		ui.ok("змінених .cpp файлів немає (усі файли: ./advent lint --all, гілка: ./advent lint --branch)")
 		return 0
 
 	ui.step(f"clang-tidy ({preset}): {len(files)} файл(ів)")
@@ -91,6 +117,8 @@ def register(subparsers, common) -> None:
 	)
 	parser.add_argument("files", nargs="*", help="файли .cpp (за замовчуванням — змінені)")
 	parser.add_argument("--all", action="store_true", help="перевірити весь код рушія")
+	parser.add_argument("--branch", nargs="?", const="dev", default=None,
+	                    help="перевірити файли, змінені відносно гілки (за замовчуванням dev)")
 	parser.add_argument("--fix", action="store_true", help="застосувати автоматичні виправлення clang-tidy")
 	parser.add_argument("--warnings-as-errors", action="store_true", help="вважати попередження помилками (для CI)")
 	presets.add_build_options(parser, targets=False)

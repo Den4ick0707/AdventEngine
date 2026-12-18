@@ -64,19 +64,53 @@ jobs:
             choco install ninja -y --no-progress
           }
 
+      - name: Install glslc (shaderc) on Windows
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\msys64\ucrt64\bin'
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+          glslc --version
+
+      - name: Verify tag matches CMakeLists.txt version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          base_tag = tag.lstrip("v").split("-", 1)[0]
+          cmake_text = Path("CMakeLists.txt").read_text(encoding="utf-8")
+          match = re.search(r"project\(\s*AdventEngine\b[^)]*?\bVERSION\s+(\d+\.\d+\.\d+)", cmake_text, re.DOTALL)
+          if not match:
+              print("::error::Could not find project(AdventEngine VERSION ...) in CMakeLists.txt")
+              sys.exit(1)
+          cmake_version = match.group(1)
+          if base_tag != cmake_version:
+              print(f"::error::Tag {tag} ({base_tag}) does not match CMakeLists.txt VERSION {cmake_version}")
+              sys.exit(1)
+          print(f"Tag matches CMakeLists.txt version: {cmake_version}")
+          PY
+
       - name: Build & test (Linux)
         if: matrix.os == 'ubuntu-24.04'
         run: |
           cmake --preset ${{ matrix.preset }} \
             -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14 \
-            -DADVENT_WARNINGS_AS_ERRORS=ON
+            -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
 
       - name: Build & test (macOS)
         if: matrix.os == 'macos-15'
         run: |
-          cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON -DADVENT_REQUIRE_SHADERS=ON
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
 
@@ -86,7 +120,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake --preset ${{ matrix.preset }} -DADVENT_WARNINGS_AS_ERRORS=ON
+          cmake --preset ${{ matrix.preset }} `
+            -DADVENT_WARNINGS_AS_ERRORS=ON `
+            -DADVENT_REQUIRE_SHADERS=ON `
+            -DADVENT_GLSLC=C:/msys64/ucrt64/bin/glslc.exe
           cmake --build --preset ${{ matrix.preset }}
           ctest --preset ${{ matrix.preset }} --label-exclude gpu
 
@@ -114,30 +151,31 @@ jobs:
               shutil.rmtree(stage)
           stage.mkdir(parents=True)
 
-          # Binaries, libraries, headers, shaders.
-          for sub in ("bin", "lib", "shaders"):
-              src = build / sub
-              if src.is_dir():
-                  shutil.copytree(src, stage / sub)
+          # Lean 0.x archive: runnable binaries, compiled shaders (if any), and full license texts.
+          # Self-contained CMake SDK (install/export + PUBLIC headers) will be added closer to 1.0.
+          if (build / "bin").is_dir():
+              shutil.copytree(build / "bin", stage / "bin")
           # Exclude test runner from release package.
           for test_bin in (stage / "bin").glob("advent_tests*"):
               test_bin.unlink()
 
-          shutil.copytree(root / "engine" / "include", stage / "include")
-          gen_inc = build / "generated" / "include"
-          if gen_inc.is_dir():
-              shutil.copytree(gen_inc, stage / "include", dirs_exist_ok=True)
+          shaders_dir = build / "shaders"
+          if shaders_dir.is_dir() and any(shaders_dir.rglob("*.spv")):
+              shutil.copytree(shaders_dir, stage / "shaders")
 
           shutil.copy2(root / "LICENSE", stage / "LICENSE")
 
-          # Bundle third-party licenses shipped in binaries (THIRD_PARTY_LICENSES.md).
+          # Bundle full third-party license texts shipped in binaries (THIRD_PARTY_LICENSES.md).
           third_party = [
-              ("Vulkan-Headers", "vendor/Vulkan-Headers/LICENSE.md"),
+              ("Vulkan-Headers (notice)", "vendor/Vulkan-Headers/LICENSE.md"),
+              ("Vulkan-Headers (Apache-2.0)", "vendor/Vulkan-Headers/LICENSES/Apache-2.0.txt"),
+              ("Vulkan-Headers (MIT)", "vendor/Vulkan-Headers/LICENSES/MIT.txt"),
               ("volk", "vendor/volk/LICENSE.md"),
               ("VulkanMemoryAllocator", "vendor/VulkanMemoryAllocator/LICENSE.txt"),
               ("GLFW", "vendor/glfw/LICENSE.md"),
               ("GLM", "vendor/glm/copying.txt"),
-              ("spdlog (with bundled fmt)", "vendor/spdlog/LICENSE"),
+              ("spdlog", "vendor/spdlog/LICENSE"),
+              ("fmt (bundled in spdlog)", "vendor/spdlog/include/spdlog/fmt/bundled/fmt.license.rst"),
               ("stb_image", "vendor/stb/LICENSE"),
           ]
           chunks = ["AdventEngine Third-Party Licenses\n=================================\n"]

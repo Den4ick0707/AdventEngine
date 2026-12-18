@@ -31,4 +31,11 @@ TEST_CASE("Every linked library reports a version") {
 	}
 }
 
+TEST_CASE("vulkanLoaderVersion returns nullopt or a non-empty version string") {
+	if (const auto loader = advent::core::vulkanLoaderVersion()) {
+		CHECK_FALSE(loader->empty());
+		CHECK(loader->find('.') != std::string::npos);
+	}
+}
+
 TEST_SUITE_END();

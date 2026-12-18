@@ -14,18 +14,35 @@ function(advent_add_shaders target)
 		"BASE_DIR;OUTPUT_DIR"
 		"SOURCES"
 	)
-	if(NOT ADVENT_COMPILE_SHADERS OR NOT _arg_SOURCES)
+	if(NOT ADVENT_COMPILE_SHADERS)
 		add_custom_target(${target})
 		return()
 	endif()
 	if(NOT ADVENT_GLSLC)
-		message(WARNING "glslc not found: shaders will not be compiled (./advent doctor)")
+		if(ADVENT_REQUIRE_SHADERS)
+			message(FATAL_ERROR "glslc not found (ADVENT_REQUIRE_SHADERS=ON). Check: ./advent doctor")
+		elseif(_arg_SOURCES)
+			message(WARNING "glslc not found: shaders will not be compiled (./advent doctor)")
+		endif()
+		add_custom_target(${target})
+		return()
+	endif()
+	if(NOT _arg_SOURCES)
 		add_custom_target(${target})
 		return()
 	endif()
 
 	if(NOT _arg_BASE_DIR)
 		set(_arg_BASE_DIR ${PROJECT_SOURCE_DIR}/engine_resource/shaders)
+	endif()
+
+	set(_use_depfile OFF)
+	if(CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
+		set(_use_depfile ON)
+	elseif(CMAKE_GENERATOR STREQUAL "Xcode" AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.27")
+		set(_use_depfile ON)
+	elseif(CMAKE_GENERATOR MATCHES "^Visual Studio" AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.29")
+		set(_use_depfile ON)
 	endif()
 
 	set(_outputs)
@@ -38,17 +55,30 @@ function(advent_add_shaders target)
 		)
 		set(_output ${_arg_OUTPUT_DIR}/${_rel}.spv)
 		get_filename_component(_out_dir ${_output} DIRECTORY)
-		add_custom_command(
-			OUTPUT ${_output}
-			COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
-			COMMAND
-				${ADVENT_GLSLC} --target-env=vulkan1.3 $<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g> -I
-				${_arg_BASE_DIR} -MD -MF ${_output}.d -o ${_output} ${_source}
-			MAIN_DEPENDENCY ${_source}
-			DEPFILE ${_output}.d
-			COMMENT "GLSL ${_rel}"
-			VERBATIM
-		)
+		if(_use_depfile)
+			add_custom_command(
+				OUTPUT ${_output}
+				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
+				COMMAND
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g> -I
+					${_arg_BASE_DIR} -MD -MF ${_output}.d -o ${_output} ${_source}
+				MAIN_DEPENDENCY ${_source}
+				DEPFILE ${_output}.d
+				COMMENT "GLSL ${_rel}"
+				VERBATIM
+			)
+		else()
+			add_custom_command(
+				OUTPUT ${_output}
+				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
+				COMMAND
+					${ADVENT_GLSLC} --target-env=vulkan1.3 $<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g> -I
+					${_arg_BASE_DIR} -o ${_output} ${_source}
+				MAIN_DEPENDENCY ${_source}
+				COMMENT "GLSL ${_rel}"
+				VERBATIM
+			)
+		endif()
 		list(APPEND _outputs ${_output})
 	endforeach()
 	add_custom_target(${target} ALL DEPENDS ${_outputs})

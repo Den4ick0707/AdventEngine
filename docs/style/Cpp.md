@@ -60,12 +60,14 @@ clang-format сортує й групує їх автоматично. Груп�
 ```cpp
 #include "advent/renderer/VulkanDevice.hpp" // 0. власний заголовок цього .cpp
 
-#include "advent/core/Log.hpp"              // 1. заголовки рушія
+#include "advent/core/Log.hpp"              // 1. публічні заголовки рушія
 
-#include <GLFW/glfw3.h>                     // 2. бібліотеки з vendor/
+#include "InternalHelpers.hpp"              // 2. приватні заголовки рушія
+
+#include <GLFW/glfw3.h>                     // 3. бібліотеки з vendor/
 #include <volk.h>
 
-#include <cstdint>                          // 3. стандартна бібліотека
+#include <cstdint>                          // 4. стандартна бібліотека
 #include <vector>
 ```
 
@@ -181,8 +183,7 @@ private:
 | clang-tidy | Назви, баги, сучасний C++ | Автоматично в IDE через clangd, або `clang-tidy -p build/<preset> <файл>` |
 | `.editorconfig` | Таби, кінці рядків, кодування для будь-якого редактора | Автоматично в IDE |
 
-Зараз попередження clang-tidy не є помилками. Коли кодова база стабілізується, в CI вони
-стануть помилками (`WarningsAsErrors`).
+У CI та `./advent check` попередження `clang-tidy` уже є помилками (`--warnings-as-errors`).
 
 Якщо правило clang-tidy заважає в конкретному місці — вимикаємо **точково і з поясненням**:
 

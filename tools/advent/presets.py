@@ -41,6 +41,8 @@ def preset_name(config: str = "debug", compiler: Optional[str] = None, sanitize:
 	default_compiler = DEFAULT_COMPILER.get(platform)
 	compiler = compiler or default_compiler
 	if sanitize:
+		if config != "debug":
+			ui.warn(f"--sanitize використовує Debug-пресет (параметр -c {config} ігнорується)")
 		if compiler == default_compiler:
 			return f"{platform}-asan"
 		return f"{platform}-{compiler}-asan"
@@ -122,18 +124,28 @@ def ensure_msvc_environment() -> None:
 # ---------- configure / build ----------
 
 
-def configure(preset: str, fresh: bool = False) -> None:
+def configure(preset: str, fresh: bool = False, force: bool = False, extra_args: Sequence[str] = ()) -> None:
 	check_preset(preset)
 	ensure_msvc_environment()
-	if fresh or not (build_dir(preset) / "CMakeCache.txt").exists():
+	if fresh or force or extra_args or not (build_dir(preset) / "CMakeCache.txt").exists():
 		ui.step(f"конфігурую {preset}")
-		proc.run(["cmake", "--preset", preset, *(["--fresh"] if fresh else [])])
+		cmd = ["cmake", "--preset", preset]
+		if fresh:
+			cmd.append("--fresh")
+		cmd.extend(extra_args)
+		proc.run(cmd)
 	refresh_compile_commands_link(preset)
 
 
-def build(preset: str, targets: Sequence[Optional[str]] = (None,), fresh: bool = False) -> None:
+def build(
+	preset: str,
+	targets: Sequence[Optional[str]] = (None,),
+	fresh: bool = False,
+	warnings_as_errors: bool = False,
+) -> None:
 	proc.require("cmake", "збірка")
-	configure(preset, fresh)
+	extra = ["-DADVENT_WARNINGS_AS_ERRORS=ON"] if warnings_as_errors else ()
+	configure(preset, fresh=fresh, force=warnings_as_errors, extra_args=extra)
 	cmd: List[str] = ["cmake", "--build", "--preset", preset]
 	names = [t for t in targets if t]
 	if names:
@@ -184,9 +196,15 @@ def refresh_compile_commands_link(preset: str) -> None:
 	source = build_dir(preset) / "compile_commands.json"
 	if proc.dry_run or not COMPILE_COMMANDS_LINK.is_symlink() or not source.exists():
 		return
-	if os.readlink(COMPILE_COMMANDS_LINK) != str(source.relative_to(ROOT)):
-		link_compile_commands(preset)
-		ui.hint(f"compile_commands.json → {source.relative_to(ROOT)}")
+	current = os.readlink(COMPILE_COMMANDS_LINK)
+	target = str(source.relative_to(ROOT))
+	if current == target:
+		return
+	# Keep an active Clang compile_commands.json when running GCC/ASan builds so clangd stays stable.
+	if "-clang-" in current and "-clang-" not in target and COMPILE_COMMANDS_LINK.exists():
+		return
+	link_compile_commands(preset)
+	ui.hint(f"compile_commands.json → {target}")
 
 
 def add_build_options(parser, targets: bool = True) -> None:

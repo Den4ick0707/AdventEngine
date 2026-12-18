@@ -17,11 +17,15 @@ def _snapshot() -> Dict[str, float]:
 	for directory in SHADER_DIRS:
 		for path in directory.rglob("*"):
 			if path.suffix in EXTENSIONS:
-				files[str(path)] = path.stat().st_mtime
+				try:
+					files[str(path)] = path.stat().st_mtime
+				except OSError:
+					continue
 	return files
 
 
 def run(args) -> int:
+	proc.require("glslc", "компіляція шейдерів")
 	preset = presets.preset_from_args(args)
 	# A new or deleted shader changes the file list: re-run CMake's glob before building.
 	presets.build(preset, ["advent_shaders"], fresh=args.fresh)

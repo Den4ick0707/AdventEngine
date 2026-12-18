@@ -42,5 +42,8 @@ target_link_libraries(
 target_compile_definitions(
 	advent_engine PUBLIC GLM_FORCE_DEPTH_ZERO_TO_ONE # Vulkan depth range [0, 1]
 						 GLM_FORCE_RADIANS PRIVATE VK_NO_PROTOTYPES # Vulkan functions come only from volk
-												   ADVENT_BUILD_CONFIG="$<CONFIG>"
+												   ADVENT_BUILD_CONFIG="$<IF:$<BOOL:$<CONFIG>>,$<CONFIG>,Unknown>"
 )
+if(WIN32)
+	target_compile_definitions(advent_engine PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+endif()

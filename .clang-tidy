@@ -36,7 +36,7 @@ Checks: >
 # Only our own code is analyzed; vendor/ is excluded.
 HeaderFilterRegex: '.*/(engine|apps|tests)/.*'
 FormatStyle: file
-# Turned into errors later, once the codebase is clean (see docs/style/Cpp.md).
+# Enforced as errors in CI and ./advent check via --warnings-as-errors.
 WarningsAsErrors: ''
 
 CheckOptions:

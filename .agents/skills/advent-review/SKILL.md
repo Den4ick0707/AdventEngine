@@ -35,8 +35,15 @@ Read `docs/GitWorkflow.md`, `docs/style/Cpp.md`, and `.github/pull_request_templ
 ## Verification Commands
 
 ```bash
+./advent check
+```
+
+Or individually:
+
+```bash
 ./advent format --check
-./advent build
+./advent check --guards-only
+./advent build -W
 ./advent test
 ./advent test --sanitize
 ./advent lint --all --warnings-as-errors

@@ -5,8 +5,8 @@ Configures merge strategies, issue labels, branch rulesets for `dev` and `main`,
 and GitHub Pages (GitHub Actions source). Requires `gh auth login` with repo admin access.
 
 Usage:
-    python3 tools/setup_github.py --dry-run
-    python3 tools/setup_github.py
+	python3 tools/setup_github.py --dry-run
+	python3 tools/setup_github.py
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ REPO_SETTINGS: Dict[str, Any] = {
 	"allow_rebase_merge": False,
 	"delete_branch_on_merge": True,
 	"squash_merge_commit_title": "PR_TITLE",
-	"squash_merge_commit_message": "PR_BODY",
+	"squash_merge_commit_message": "BLANK",
 }
 
 LABELS: List[Dict[str, str]] = [

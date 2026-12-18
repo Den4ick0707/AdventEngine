@@ -138,6 +138,13 @@ desktop.ini
 *.swp
 *.swo
 
+# ---------- Raw asset sources (never committed, docs/style/Assets.md) ----------
+*.blend
+*.blend[0-9]
+*.psd
+*.kra
+*.spp
+
 # ---------- Secrets ----------
 .env
 *.pem

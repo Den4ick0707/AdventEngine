@@ -6,7 +6,7 @@
 ## Команда
 
 - **Daniil Daryev** ([@Den4ick0707](https://github.com/Den4ick0707)) — засновник, архітектура та розробка рушія
-- **Arsenii Bardysh** ([@Cursazll](https://github.com/Cursazll)) - співавтор, розробник рушія
+- **Arsenii Bardysh** ([@Cursazll](https://github.com/Cursazll)) — співавтор, розробник рушія
 
 ## Сторонні бібліотеки та скіли
 

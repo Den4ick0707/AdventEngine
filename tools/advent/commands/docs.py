@@ -14,12 +14,15 @@ from advent.cli import add_command
 
 INDEX = presets.DOCS_DIR / "index.html"
 DOCS_GEN_DIR = presets.BUILD_ROOT / "docs-gen"
-_VERSION_RE = re.compile(r"\bVERSION\s+(\d+)\.(\d+)\.(\d+)")
+_PROJECT_VERSION_RE = re.compile(
+	r"project\(\s*AdventEngine\b[^)]*?\bVERSION\s+(\d+)\.(\d+)\.(\d+)",
+	re.DOTALL,
+)
 
 
 def _project_version() -> Tuple[str, str, str]:
 	cmake_file = proc.ROOT / "CMakeLists.txt"
-	match = _VERSION_RE.search(cmake_file.read_text(encoding="utf-8"))
+	match = _PROJECT_VERSION_RE.search(cmake_file.read_text(encoding="utf-8"))
 	if not match:
 		return ("0", "0", "0")
 	return (match.group(1), match.group(2), match.group(3))

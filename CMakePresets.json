@@ -77,6 +77,9 @@
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"
       }
     },
     {
@@ -180,7 +183,10 @@
         "base",
         "windows",
         "debug"
-      ]
+      ],
+      "cacheVariables": {
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded"
+      }
     },
     {
       "name": "windows-release",
@@ -234,7 +240,10 @@
         "macos"
       ],
       "generator": "Xcode",
-      "binaryDir": "${sourceDir}/build/${presetName}"
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_XCODE_GENERATE_SCHEME": "ON"
+      }
     },
     {
       "name": "windows-vs",

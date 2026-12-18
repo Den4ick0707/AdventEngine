@@ -36,6 +36,8 @@ function(advent_set_warnings target)
 			-Wdouble-promotion
 			-Wformat=2
 			-Wimplicit-fallthrough
+			-Wundef
+			-Wextra-semi
 		)
 		if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 			list(
