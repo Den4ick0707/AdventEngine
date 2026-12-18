@@ -8,11 +8,17 @@
 
 int main(int argc, char** argv) {
 	bool infoOnly = false;
-	const std::span<char*> args(argv, static_cast<std::size_t>(argc));
-	for (const char* rawArg : args.subspan(1)) {
-		const std::string_view arg(rawArg);
-		if (arg == "--info" || arg == "--headless") {
-			infoOnly = true;
+	const std::size_t argCount = argc > 0 ? static_cast<std::size_t>(argc) : 0;
+	const std::span<char*> args(argv, argCount);
+	if (args.size() > 1) {
+		for (const char* rawArg : args.subspan(1)) {
+			if (rawArg == nullptr) {
+				continue;
+			}
+			const std::string_view arg(rawArg);
+			if (arg == "--info" || arg == "--headless") {
+				infoOnly = true;
+			}
 		}
 	}
 
