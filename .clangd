@@ -1,0 +1,6 @@
+CompileFlags:
+  Remove:
+    - -Wduplicated-cond
+    - -Wduplicated-branches
+    - -Wlogical-op
+    - -Wmisleading-indentation

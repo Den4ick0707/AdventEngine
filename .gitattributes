@@ -22,6 +22,8 @@
 *.geom  text
 *.tesc  text
 *.tese  text
+*.task  text
+*.mesh  text
 *.hlsl  text
 
 # Binary files: never touch line endings, never diff.
@@ -45,6 +47,7 @@
 *.glb   binary
 *.fbx   binary
 *.blend binary
+*.bin   binary
 *.ico   binary
 
 # Vendored third-party code: stored byte-for-byte as upstream has it (no line-ending conversion,
@@ -98,3 +101,17 @@ apps/*/assets/**/*.wav     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.mp3     filter=lfs diff=lfs merge=lfs -text
 apps/*/assets/**/*.flac    filter=lfs diff=lfs merge=lfs -text
+
+tests/data/**/*.png        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.jpg        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.jpeg       filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.hdr        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.exr        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.ktx        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.ktx2       filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.glb        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.bin        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.wav        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.ogg        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.ttf        filter=lfs diff=lfs merge=lfs -text
+tests/data/**/*.otf        filter=lfs diff=lfs merge=lfs -text

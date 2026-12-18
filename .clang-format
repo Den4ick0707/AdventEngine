@@ -56,18 +56,21 @@ InsertNewlineAtEOF: true
 SortIncludes: CaseSensitive
 IncludeBlocks: Regroup
 IncludeCategories:
-  # Engine headers
+  # Public engine headers
   - Regex: '^["<]advent/'
     Priority: 1
+  # Private/local engine headers
+  - Regex: '^"'
+    Priority: 2
   # Vendor libraries
   - Regex: '^<(GLFW|glm|spdlog|fmt|volk|vulkan|vk_mem_alloc|doctest|stb_)'
-    Priority: 2
+    Priority: 3
   # Standard library (no extension)
   - Regex: '^<[a-z_]+>$'
-    Priority: 3
+    Priority: 4
   # Anything else (system/platform headers)
   - Regex: '.*'
-    Priority: 4
+    Priority: 5
 
 # ---------- Misc ----------
 AlignAfterOpenBracket: Align
