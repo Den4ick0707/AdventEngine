@@ -7,8 +7,6 @@ import sys
 from pathlib import Path
 from typing import Dict, Optional
 
-PLATFORMS = ("linux", "macos", "windows")
-
 
 def current_platform() -> str:
 	if sys.platform.startswith("linux"):
@@ -30,7 +28,7 @@ def linux_distro() -> str:
 	for line in text.splitlines():
 		if "=" in line:
 			key, value = line.split("=", 1)
-			fields[key] = value.strip().strip('"')
+			fields[key] = value.strip().strip("\"'")
 	ids = (fields.get("ID", "") + " " + fields.get("ID_LIKE", "")).split()
 	for family in ("arch", "debian", "fedora"):
 		if family in ids or (family == "debian" and "ubuntu" in ids):
@@ -54,6 +52,13 @@ _CLANG_FORMAT_TOOL = 'uv tool install "clang-format==23.*"'
 
 # Install commands per package manager. None = see docs/Tooling.md.
 _INSTALL: Dict[str, Dict[str, Optional[str]]] = {
+	"git": {
+		"arch": "sudo pacman -S git",
+		"debian": "sudo apt install git",
+		"fedora": "sudo dnf install git",
+		"macos": "xcode-select --install",
+		"windows": "winget install Git.Git",
+	},
 	"git-lfs": {
 		"arch": "sudo pacman -S git-lfs",
 		"debian": "sudo apt install git-lfs",
@@ -151,4 +156,10 @@ _INSTALL: Dict[str, Dict[str, Optional[str]]] = {
 def install_hint(tool: str) -> Optional[str]:
 	plat = current_platform()
 	key = linux_distro() if plat == "linux" else plat
-	return _INSTALL.get(tool, {}).get(key)
+	hint = _INSTALL.get(tool, {}).get(key)
+	if hint is None and plat == "linux":
+		if tool == "clang-format":
+			return _CLANG_FORMAT_TOOL
+		if tool == "cmake-format":
+			return _CMAKE_FORMAT_TOOL
+	return hint

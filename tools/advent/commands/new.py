@@ -32,18 +32,24 @@ def _render(template: str, values: Dict[str, str], *, directory: Path = TEMPLATE
 
 
 def _write_files(files: Dict[Path, str]) -> None:
-	existing = [p for p in files if p.exists()]
+	existing = [p for p in files if p.exists() or p.is_symlink()]
 	if existing:
 		raise ui.AdventError("файл уже існує: " + ", ".join(str(p.relative_to(proc.ROOT)) for p in existing))
+	if proc.dry_run:
+		for path in files:
+			relative = str(path.relative_to(proc.ROOT)).replace("\\", "/")
+			print(ui.dim("[dry-run] ") + f"буде створено: {relative}")
+		return
+	# Format every file in memory first so a formatter error never leaves half-scaffolded files behind.
+	prepared: List = []
 	for path, content in files.items():
 		relative = str(path.relative_to(proc.ROOT)).replace("\\", "/")
-		if proc.dry_run:
-			print(ui.dim("[dry-run] ") + f"буде створено: {relative}")
-			continue
 		data = content.encode("utf-8")
 		file_kind = formatting.kind(relative)
 		if file_kind and proc.which(formatting.TOOL_FOR_KIND[file_kind]):
 			data = formatting.format_content(relative, data)
+		prepared.append((path, relative, data))
+	for path, relative, data in prepared:
 		path.parent.mkdir(parents=True, exist_ok=True)
 		path.write_bytes(data)
 		ui.ok(f"створено {relative}")
@@ -65,7 +71,7 @@ def new_module(args) -> int:
 		(SOURCE_ROOT / module).mkdir(parents=True, exist_ok=True)
 	print()
 	ui.hint(f"опиши модуль у @brief: engine/include/advent/{module}/Module.hpp")
-	ui.hint("додай рядок у таблиці: docs/Architecture.md і docs/Documentation.md")
+	ui.hint("додай рядок у таблицю: docs/Architecture.md")
 	ui.hint(f"перший клас: ./advent new class {module}/<Назва>")
 	return 0
 
@@ -74,9 +80,10 @@ def new_module(args) -> int:
 
 
 def new_class(args) -> int:
-	if args.name.count("/") != 1:
+	raw_name = args.name.replace("\\", "/")
+	if raw_name.count("/") != 1:
 		raise ui.AdventError(f"формат: <модуль>/<Клас>, наприклад renderer/VulkanDevice (отримано: {args.name})")
-	module, name = args.name.split("/")
+	module, name = raw_name.split("/")
 	if not _MODULE_RE.match(module):
 		raise ui.AdventError(f"модуль — малими латинськими літерами (отримано: {module})")
 	if not _CLASS_RE.match(name):
@@ -158,17 +165,26 @@ _TRANSLIT = {
 }
 
 
-def slugify(title: str) -> str:
+def slugify(title: str, default: str = "decision") -> str:
 	latin = "".join(_TRANSLIT.get(ch, ch) for ch in title.lower())
 	slug = re.sub(r"[^a-z0-9]+", "-", latin).strip("-")
 	if len(slug) > 50:
 		slug = slug[:50].rsplit("-", 1)[0]
-	return slug or "decision"
+	return slug or default
 
 
 def _pascal_slug(title: str) -> str:
-	parts = [p for p in slugify(title).split("-") if p]
-	return "".join(p.capitalize() for p in parts) or "Document"
+	# Preserve internal uppercase boundaries (e.g. "ShaderGuide", "VulkanAPI") while transliterating Cyrillic.
+	translit_chars: List[str] = []
+	for ch in title:
+		lower = ch.lower()
+		if lower in _TRANSLIT:
+			translit_chars.append(_TRANSLIT[lower])
+		else:
+			translit_chars.append(ch)
+	parts = [p for p in re.split(r"[^A-Za-z0-9]+", "".join(translit_chars)) if p]
+	result = "".join(p[0].upper() + p[1:] for p in parts)
+	return result or "Document"
 
 
 def _next_number(directory: Path) -> int:
@@ -215,7 +231,8 @@ def new_adr(args) -> int:
 		.replace("РРРР-ММ-ДД", datetime.date.today().isoformat())
 	)
 	_write_files({path: content})
-	_append_table_row(DECISIONS / "README.md", f"| [{number}]({path.name}) | {title} | Запропоновано |")
+	safe_title = title.replace("|", r"\|")
+	_append_table_row(DECISIONS / "README.md", f"| [{number}]({path.name}) | {safe_title} | Запропоновано |")
 	print()
 	ui.hint("коли рішення приймуть — зміни статус на «Прийнято» у файлі і в таблиці")
 	return 0
@@ -246,7 +263,7 @@ def new_spec(args) -> int:
 	if not title:
 		raise ui.AdventError('вкажи назву специфікації: ./advent new spec "Назва підсистеми"')
 	number = f"{_next_number(DESIGN_DIR):04d}"
-	slug = slugify(args.slug) if args.slug else slugify(title)
+	slug = slugify(args.slug, default="spec") if args.slug else slugify(title, default="spec")
 	path = DESIGN_DIR / f"{number}-{slug}.md"
 	template = (DOCS_TEMPLATES / "spec.md").read_text(encoding="utf-8")
 	content = (
@@ -255,7 +272,8 @@ def new_spec(args) -> int:
 		.replace("РРРР-ММ-ДД", datetime.date.today().isoformat())
 	)
 	_write_files({path: content})
-	_append_table_row(DESIGN_DIR / "README.md", f"| [{number}]({path.name}) | {title} | Чернетка |")
+	safe_title = title.replace("|", r"\|")
+	_append_table_row(DESIGN_DIR / "README.md", f"| [{number}]({path.name}) | {safe_title} | Чернетка |")
 	print()
 	ui.hint("після обговорення і прийняття зміни статус у файлі та в docs/design/README.md")
 	return 0
@@ -265,7 +283,13 @@ def new_spec(args) -> int:
 
 
 def new_credits(args) -> int:
-	target_dir = (proc.ROOT / args.directory).resolve()
+	raw_path = Path(args.directory)
+	if raw_path.is_absolute():
+		target_dir = raw_path.resolve()
+	elif (Path.cwd() / raw_path).exists():
+		target_dir = (Path.cwd() / raw_path).resolve()
+	else:
+		target_dir = (proc.ROOT / raw_path).resolve()
 	try:
 		target_dir.relative_to(proc.ROOT)
 	except ValueError:

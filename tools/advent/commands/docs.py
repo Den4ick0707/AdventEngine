@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import http.server
 import re
+import shutil
 import webbrowser
 from pathlib import Path
 from typing import Tuple
@@ -72,15 +73,20 @@ def generate(strict: bool = False) -> None:
 	if not proc.which("dot"):
 		ui.warn("Graphviz (dot) не знайдено — документація буде без діаграм")
 	doxyfile = _prepare_doxyfile(strict)
+	if not proc.dry_run and presets.DOCS_DIR.exists():
+		shutil.rmtree(presets.DOCS_DIR)
 	ui.step("генерую документацію (Doxygen)" + (" [strict]" if strict else ""))
 	proc.run(["doxygen", str(doxyfile.relative_to(proc.ROOT))])
 	if not proc.dry_run:
 		ui.ok(f"готово: {INDEX.relative_to(proc.ROOT)}")
 
 
-def _serve(port: int) -> None:
+def _serve(port: int) -> int:
 	handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(presets.DOCS_DIR))
-	server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+	try:
+		server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+	except (OSError, OverflowError) as e:
+		raise ui.AdventError(f"не вдалося запустити сервер на порту {port}: {e}") from None
 	url = f"http://127.0.0.1:{port}/"
 	ui.ok(f"документація: {url}  (Ctrl+C — зупинити)")
 	webbrowser.open(url)
@@ -88,8 +94,10 @@ def _serve(port: int) -> None:
 		server.serve_forever()
 	except KeyboardInterrupt:
 		print()
+		return 130
 	finally:
 		server.server_close()
+	return 0
 
 
 def run(args) -> int:
@@ -97,8 +105,8 @@ def run(args) -> int:
 	if proc.dry_run:
 		return 0
 	if args.serve:
-		_serve(args.port)
-	elif args.open:
+		return _serve(args.port)
+	if args.open:
 		webbrowser.open(INDEX.as_uri())
 	return 0
 

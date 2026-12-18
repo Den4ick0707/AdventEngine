@@ -19,7 +19,9 @@ def _project_files() -> List[str]:
 def _changed_files() -> List[str]:
 	# -z: NUL-separated, no quoting of unusual file names. Renames are "R  new\0old\0".
 	text = proc.capture_text(["git", "status", "--porcelain", "-z", "--untracked-files=all"])
-	entries = (text or "").split("\0")
+	if text is None:
+		raise ui.AdventError("не вдалося отримати статус файлів з git")
+	entries = text.split("\0")
 	files = []
 	i = 0
 	while i < len(entries):
@@ -28,12 +30,13 @@ def _changed_files() -> List[str]:
 		if len(entry) < 4:
 			continue
 		files.append(entry[3:])
-		if entry[0] in "RC":
+		if entry[0] in "RC" or entry[1] in "RC":
 			i += 1  # skip the original path
 	return files
 
 
 def _resolve_input_files(raw_paths: List[str]) -> List[str]:
+	seen = set()
 	resolved: List[str] = []
 	for raw in raw_paths:
 		candidate = Path(raw).resolve()
@@ -45,10 +48,18 @@ def _resolve_input_files(raw_paths: List[str]) -> List[str]:
 			raise ui.AdventError(f"шлях поза межами репозиторію: {raw}") from None
 		if candidate.is_dir():
 			for child in sorted(candidate.rglob("*")):
-				if child.is_file():
-					resolved.append(child.relative_to(proc.ROOT).as_posix())
+				if not child.is_file():
+					continue
+				rel = child.relative_to(proc.ROOT).as_posix()
+				if formatting.is_excluded(rel) or rel in seen:
+					continue
+				seen.add(rel)
+				resolved.append(rel)
 		else:
-			resolved.append(candidate.relative_to(proc.ROOT).as_posix())
+			rel = candidate.relative_to(proc.ROOT).as_posix()
+			if rel not in seen:
+				seen.add(rel)
+				resolved.append(rel)
 	return resolved
 
 

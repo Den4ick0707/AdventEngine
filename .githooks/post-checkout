@@ -1,5 +1,5 @@
 #!/bin/sh
 # Git LFS hook (core.hooksPath points here, so git-lfs cannot install its own).
-PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+PATH="$HOME/.local/bin:$PATH:/opt/homebrew/bin:/usr/local/bin"
 command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository uses Git LFS, but 'git-lfs' was not found. Install it and run ./advent setup (see docs/Tooling.md)."; exit 2; }
-git lfs post-checkout "$@"
+exec git lfs post-checkout "$@"

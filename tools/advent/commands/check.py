@@ -9,7 +9,6 @@ from advent.cli import add_command
 from advent.commands import docs as docs_cmd
 from advent.commands import format as format_cmd
 from advent.commands import lint as lint_cmd
-from advent.commands import test as test_cmd
 
 
 def _run_guards() -> int:
@@ -25,6 +24,13 @@ def _run_guards() -> int:
 
 
 def _run_cli_tests() -> int:
+	ui.step("перевірка синтаксису tools/ (compileall)")
+	if proc.run(
+		[sys.executable, "-B", "-m", "compileall", "-q", "tools"],
+		check=False,
+		mutating=False,
+	) != 0:
+		return 1
 	ui.step("тести інструмента ./advent (unittest)")
 	return proc.run(
 		[sys.executable, "-B", "-m", "unittest", "discover", "-s", "tools/tests", "-v"],
@@ -65,14 +71,8 @@ def run(args) -> int:
 
 		print()
 		ui.header("Юніт-тести")
-		if test_cmd.run(_make_ns(
-			config=args.config,
-			compiler=args.compiler,
-			sanitize=args.sanitize,
-			fresh=False,
-			filter=None,
-			gpu=False,
-		)) != 0:
+		# Run CTest directly instead of test_cmd.run() so we don't reconfigure or rebuild twice.
+		if proc.run(["ctest", "--preset", preset, "--label-exclude", "gpu"], check=False) != 0:
 			return 1
 
 	skip_sanitize = args.quick or args.no_sanitize or args.sanitize or host.current_platform() == "windows"
@@ -117,7 +117,7 @@ def register(subparsers, common) -> None:
 		help="повна перевірка проєкту перед PR (формат, guards, тести, lint, docs)",
 		description="Запускає локальний перед-PR набір перевірок:\n"
 		            "  1. ./advent format --check\n"
-		            "  2. guards (LFS-pointerи, заборонені вихідники, snake_case, межі engine/, Markdown)\n"
+		            "  2. guards (LFS-вказівники, заборонені вихідники, snake_case, межі engine/, Markdown)\n"
 		            "  3. тести tools/tests/\n"
 		            "  4. збірка з -DADVENT_WARNINGS_AS_ERRORS=ON і тести (+ ASan/UBSan)\n"
 		            "  5. ./advent lint --all --warnings-as-errors\n"

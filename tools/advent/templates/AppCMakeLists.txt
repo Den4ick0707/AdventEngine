@@ -3,8 +3,5 @@ add_executable(advent_${name} src/Main.cpp)
 advent_target_defaults(advent_${name})
 target_link_libraries(advent_${name} PRIVATE Advent::Engine)
 add_dependencies(advent_${name} advent_shaders)
-set_target_properties(
-	advent_${name}
-	PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$${PROJECT_SOURCE_DIR}"
-			   XCODE_SCHEME_WORKING_DIRECTORY "$${PROJECT_SOURCE_DIR}"
-)
+set_target_properties(advent_${name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$${PROJECT_SOURCE_DIR}")
+set_target_properties(advent_${name} PROPERTIES XCODE_SCHEME_WORKING_DIRECTORY "$${PROJECT_SOURCE_DIR}")

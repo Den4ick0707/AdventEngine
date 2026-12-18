@@ -3,22 +3,25 @@
 from __future__ import annotations
 
 import time
-from typing import Dict
+from pathlib import Path
+from typing import Dict, Tuple
 
 from advent import presets, proc, ui
 from advent.cli import add_command
 
 SHADER_DIRS = (proc.ROOT / "engine_resource" / "shaders",)
-EXTENSIONS = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".task", ".mesh", ".glsl"}
+STAGE_EXTENSIONS = {".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".task", ".mesh"}
+EXTENSIONS = STAGE_EXTENSIONS | {".glsl"}
 
 
-def _snapshot() -> Dict[str, float]:
-	files = {}
+def _snapshot() -> Dict[str, Tuple[int, int]]:
+	files: Dict[str, Tuple[int, int]] = {}
 	for directory in SHADER_DIRS:
 		for path in directory.rglob("*"):
 			if path.suffix in EXTENSIONS:
 				try:
-					files[str(path)] = path.stat().st_mtime
+					st = path.stat()
+					files[str(path)] = (st.st_mtime_ns, st.st_size)
 				except OSError:
 					continue
 	return files
@@ -51,17 +54,19 @@ def run(args) -> int:
 			now = _snapshot()
 			if now == before:
 				continue
-			added_or_removed = now.keys() != before.keys()
+			changed_keys = set(now.keys()) ^ set(before.keys())
+			stage_list_changed = any(Path(k).suffix in STAGE_EXTENSIONS for k in changed_keys)
 			before = now
 			try:
 				presets.build(preset, ["advent_shaders"], fresh=False)
-				if added_or_removed:
+				if stage_list_changed:
 					ui.hint("додано або видалено файл — CMake перечитав список шейдерів")
 				ui.ok(time.strftime("%H:%M:%S") + " шейдери оновлено")
 			except ui.AdventError as e:
 				ui.error(str(e))
 	except KeyboardInterrupt:
 		print()
+		return 130
 	return 0
 
 

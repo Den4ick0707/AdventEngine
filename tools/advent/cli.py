@@ -43,9 +43,25 @@ EPILOG = """\
   ./advent <команда> --help         довідка по команді"""
 
 
+def _parser_kwargs() -> dict:
+	if sys.version_info >= (3, 14) and not ui.color_allowed():
+		return {"color": False}
+	return {}
+
+
+def _find_subcommand(argv: List[str]) -> Optional[str]:
+	for token in argv:
+		if token == "--":
+			return None
+		if token.startswith("-"):
+			continue
+		return token
+	return None
+
+
 def _common_options() -> argparse.ArgumentParser:
 	"""Options accepted both before and after the command name."""
-	common = argparse.ArgumentParser(add_help=False)
+	common = argparse.ArgumentParser(add_help=False, **_parser_kwargs())
 	group = common.add_argument_group("загальні параметри")
 	group.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS,
 	                   help="лише показати, що буде зроблено, нічого не змінюючи")
@@ -81,6 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
 		epilog=EPILOG,
 		formatter_class=argparse.RawDescriptionHelpFormatter,
 		parents=[common],
+		**_parser_kwargs(),
 	)
 	subparsers = parser.add_subparsers(title="команди", metavar="<команда>")
 
@@ -93,32 +110,38 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: List[str]) -> int:
-	parser = build_parser()
-	# Everything after the first "--" goes to the launched program untouched (./advent run -- --flag).
-	passthrough: List[str] = []
-	if "--" in argv:
-		split = argv.index("--")
-		argv, passthrough = argv[:split], argv[split + 1 :]
-	args = parser.parse_args(argv)
-	args.passthrough = passthrough
-
-	proc.dry_run = getattr(args, "dry_run", False)
-	proc.verbose = getattr(args, "verbose", False)
-	if getattr(args, "no_color", False):
-		ui.set_color(False)
-
-	if not hasattr(args, "func"):
-		parser.print_help()
-		return 0
+	prev_color = ui._color_override
 	try:
-		return args.func(args) or 0
-	except ui.AdventError as e:
-		ui.error(str(e))
-		return e.code
-	except KeyboardInterrupt:
-		print()
-		ui.error("перервано")
-		return 130
+		if "--no-color" in argv:
+			ui.set_color(False)
+		parser = build_parser()
+		# Only ./advent run forwards arguments after "--" verbatim; other commands keep "--" for argparse.
+		passthrough: List[str] = []
+		if "--" in argv and _find_subcommand(argv) == "run":
+			split = argv.index("--")
+			argv, passthrough = argv[:split], argv[split + 1 :]
+		args = parser.parse_args(argv)
+		args.passthrough = passthrough
+
+		proc.dry_run = getattr(args, "dry_run", False)
+		proc.verbose = getattr(args, "verbose", False)
+		if getattr(args, "no_color", False):
+			ui.set_color(False)
+
+		if not hasattr(args, "func"):
+			parser.print_help()
+			return 0
+		try:
+			return args.func(args) or 0
+		except ui.AdventError as e:
+			ui.error(str(e))
+			return e.code
+		except KeyboardInterrupt:
+			print()
+			ui.error("перервано")
+			return 130
+	finally:
+		ui.set_color(prev_color)
 
 
 def add_command(subparsers, common, name: str, help: Optional[str], description: str = "", epilog: str = "", **kwargs):
@@ -128,13 +151,15 @@ def add_command(subparsers, common, name: str, help: Optional[str], description:
 	"""
 	if help is not None:
 		kwargs["help"] = help
+	extra = _parser_kwargs()
+	extra.update(kwargs)
 	return subparsers.add_parser(
 		name,
 		description=description or help,
 		epilog=epilog,
 		formatter_class=argparse.RawDescriptionHelpFormatter,
 		parents=[common],
-		**kwargs,
+		**extra,
 	)
 
 

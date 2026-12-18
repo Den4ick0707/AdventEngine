@@ -1,18 +1,21 @@
 #!/bin/sh
 # AdventEngine command-line tool — launcher for Linux, macOS and Git Bash on Windows.
 # The tool itself is written in Python: tools/advent/. Usage: ./advent --help
-root=$(cd "$(dirname "$0")" && pwd)
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+root="$script_dir"
 main="$root/tools/advent/__main__.py"
 
 # GUI clients (Xcode, Fork...) run git hooks with a minimal PATH.
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 for candidate in python3 python; do
-	if command -v "$candidate" >/dev/null 2>&1 && "$candidate" --version >/dev/null 2>&1; then
+	if command -v "$candidate" >/dev/null 2>&1 \
+		&& "$candidate" -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
 		exec "$candidate" "$main" "$@"
 	fi
 done
-if command -v py >/dev/null 2>&1 && py -3 --version >/dev/null 2>&1; then
+if command -v py >/dev/null 2>&1 \
+	&& py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
 	exec py -3 "$main" "$@"
 fi
 

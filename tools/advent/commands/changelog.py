@@ -24,7 +24,7 @@ def _latest_tag() -> Optional[str]:
 	if text and text.strip():
 		return text.strip()
 	# Release tags live on main; on dev they may be unreachable from HEAD.
-	tags = proc.capture_text(["git", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
+	tags = proc.capture_text(["git", "-c", "versionsort.suffix=-", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
 	if not tags:
 		return None
 	for line in tags.splitlines():
@@ -58,7 +58,7 @@ def group_commits(commits: Sequence[Tuple[str, str]], *, include_all: bool = Fal
 		ctype = match.group("type")
 		scope = match.group("scope")
 		desc = match.group("desc").strip()
-		is_breaking = bool(match.group("bang")) or "BREAKING CHANGE:" in body
+		is_breaking = bool(match.group("bang")) or bool(re.search(r"^BREAKING[ -]CHANGE:", body, re.MULTILINE))
 		prefix = f"`{scope}`: " if scope else ""
 		line = f"- {'⚠️ ' if is_breaking else ''}{prefix}{desc}"
 
@@ -90,6 +90,8 @@ def render_markdown(groups: Dict[str, List[str]]) -> str:
 
 def _insert_into_changelog(rendered: str) -> None:
 	changelog_path = proc.ROOT / "CHANGELOG.md"
+	if not changelog_path.is_file():
+		raise ui.AdventError("не знайдено CHANGELOG.md")
 	text = changelog_path.read_text(encoding="utf-8")
 	marker = "## [Unreleased]"
 	if marker not in text:
@@ -98,8 +100,9 @@ def _insert_into_changelog(rendered: str) -> None:
 	match = pattern.search(text)
 	if not match:
 		raise ui.AdventError("не вдалося розібрати розділ ## [Unreleased] у CHANGELOG.md")
-	replacement = f"{match.group(1)}\n{rendered}\n\n"
-	updated = text[:match.start()] + replacement + text[match.end():]
+	tail = text[match.end():]
+	replacement = f"{match.group(1)}\n{rendered}\n" + ("\n" if tail else "")
+	updated = text[:match.start()] + replacement + tail
 	if proc.dry_run:
 		print(ui.dim("[dry-run] ") + "буде оновлено розділ ## [Unreleased] у CHANGELOG.md:")
 		print(rendered)

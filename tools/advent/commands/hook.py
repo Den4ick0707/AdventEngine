@@ -11,9 +11,10 @@ from advent.cli import add_command
 
 COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
 _SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
-_CO_AUTHOR_RE = re.compile(r"^\s*co-authored-by:", re.IGNORECASE)
+_CO_AUTHOR_RE = re.compile(r"^\s*(co-authored-by:|generated with claude|🤖\s*generated with)", re.IGNORECASE)
+_SCISSORS_RE = re.compile(r"^#\s*-+\s*>8\s*-+\s*$")
 # Messages that git itself (merge, revert, rebase --autosquash, subtree --squash) generates.
-_GIT_GENERATED = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ", "Squashed '")
+_GIT_GENERATED = ("Merge ", 'Revert "', 'Reapply "', "fixup! ", "squash! ", "amend! ", "Squashed '")
 
 
 def _git(*args: str) -> str:
@@ -45,14 +46,21 @@ def pre_commit() -> int:
 		checks.check_lfs_and_size(staged, staged=True)
 		+ checks.check_forbidden_sources(staged)
 		+ checks.check_asset_names(staged)
+		+ checks.check_engine_boundaries(proc.ROOT, paths=staged)
 	)
-	for err in guard_errors:
-		ui.error(err)
-		failed = True
+	if guard_errors:
+		for err in guard_errors:
+			ui.error(err)
+		ui.error("коміт скасовано")
+		return 1
 
+	# Validate and format all staged files in memory before touching the working tree or index.
+	pending_writes = []
 	for path in staged:
 		file_kind = formatting.kind(path)
 		if file_kind is None:
+			continue
+		if (proc.ROOT / path).is_symlink():
 			continue
 		tool = formatting.TOOL_FOR_KIND[file_kind]
 		if not proc.which(tool):
@@ -70,28 +78,37 @@ def pre_commit() -> int:
 			ui.error(f"{path} не відформатовано і має незастейджені зміни. Виправ: ./advent format {path}")
 			failed = True
 			continue
-		# The working file equals the staged one: safe to format it in place and re-stage.
-		(proc.ROOT / path).write_bytes(formatted)
-		proc.run(["git", "add", "--", path], quiet=True)
-		ui.ok(f"відформатовано {path}")
+		pending_writes.append((path, formatted))
 
 	if failed:
 		ui.error("коміт скасовано")
 		return 1
+
+	for path, formatted in pending_writes:
+		# The working file equals the staged one: safe to format it in place and re-stage.
+		(proc.ROOT / path).write_bytes(formatted)
+		proc.run(["git", "add", "--", path], quiet=True)
+		ui.ok(f"відформатовано {path}")
 	return 0
 
 
 def commit_msg(message_file: str) -> int:
-	lines = Path(message_file).read_text(encoding="utf-8", errors="replace").splitlines()
+	raw_lines = Path(message_file).read_text(encoding="utf-8", errors="replace").splitlines()
+	# Stop at Git's verbose diff scissors line so context lines from `git commit -v` are ignored.
+	lines = []
+	for line in raw_lines:
+		if _SCISSORS_RE.match(line):
+			break
+		lines.append(line)
 	content = [line for line in lines if not line.startswith("#") and line.strip()]
 	if not content:
 		return 0  # git itself aborts empty commits
 	subject = content[0].rstrip()
 
-	# Block Co-Authored-By trailers on ALL commits, including merge/revert messages.
+	# Block Co-Authored-By and AI attribution footers on ALL commits, including merge/revert messages.
 	for line in content[1:]:
 		if _CO_AUTHOR_RE.match(line):
-			ui.error("трейлер «Co-Authored-By:» у комітах заборонений — авторство ведеться в AUTHORS.md")
+			ui.error("трейлер «Co-Authored-By:» та AI-атрибуція у комітах заборонені — авторство ведеться в AUTHORS.md")
 			print(f'  прибери рядок: "{line.strip()}"')
 			return 1
 
