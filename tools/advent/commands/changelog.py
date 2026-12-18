@@ -21,10 +21,17 @@ _SECTION_ORDER = ("Додано", "Змінено", "Виправлено", "І�
 
 def _latest_tag() -> Optional[str]:
 	text = proc.capture_text(["git", "describe", "--tags", "--abbrev=0", "--match", "v*.*.*"])
-	if not text:
+	if text and text.strip():
+		return text.strip()
+	# Release tags live on main; on dev they may be unreachable from HEAD.
+	tags = proc.capture_text(["git", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
+	if not tags:
 		return None
-	tag = text.strip()
-	return tag or None
+	for line in tags.splitlines():
+		tag = line.strip()
+		if tag:
+			return tag
+	return None
 
 
 def parse_commits(raw_log: str) -> List[Tuple[str, str]]:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from advent import presets
+from advent import presets, ui
 from advent.cli import add_command
 from advent.commands import docs
 
@@ -10,6 +10,8 @@ from advent.commands import docs
 def run(args) -> int:
 	if args.what == "docs":
 		return docs.run(args)
+	if args.open or args.serve or args.strict or args.port != 8000:
+		ui.warn("параметри --open/--serve/--port/--strict працюють лише з ./advent build docs")
 	preset = presets.preset_from_args(args)
 	presets.build(
 		preset,

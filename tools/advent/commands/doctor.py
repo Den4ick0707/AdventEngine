@@ -54,7 +54,14 @@ def _version(tool: Tool) -> Optional[Tuple[int, ...]]:
 
 
 def _compiler_version(compiler: str) -> Optional[Tuple[int, ...]]:
-	text = proc.capture_text([compiler, "--version"])
+	if compiler == "cl":
+		try:
+			result = proc.capture([compiler])
+		except (FileNotFoundError, PermissionError, OSError):
+			return None
+		text = (result.stdout + result.stderr).decode("utf-8", errors="replace")
+	else:
+		text = proc.capture_text([compiler, "--version"])
 	if text is None:
 		return None
 	match = _VERSION_RE.search(text)
@@ -69,7 +76,7 @@ def _compiler() -> Tuple[bool, str]:
 	found = [c for c in candidates.get(plat, ["c++"]) if proc.which(c)]
 	if found:
 		details: List[str] = []
-		ok = True
+		any_valid = False
 		min_versions = {"g++": (14,), "clang++": (18,)}
 		for comp in found:
 			ver = _compiler_version(comp)
@@ -78,12 +85,13 @@ def _compiler() -> Tuple[bool, str]:
 				need = min_versions.get(comp) if plat == "linux" else None
 				if need and ver < need:
 					details.append(f"{comp} {ver_str} (потрібна {need[0]}+)")
-					ok = False
 				else:
 					details.append(f"{comp} {ver_str}")
+					any_valid = True
 			else:
 				details.append(comp)
-		return ok, ", ".join(details)
+				any_valid = True
+		return any_valid, ", ".join(details)
 	if plat == "windows":
 		# cl.exe is only in PATH inside a "Developer PowerShell"; look for a Visual Studio install instead.
 		vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"

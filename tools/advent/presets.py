@@ -124,6 +124,22 @@ def ensure_msvc_environment() -> None:
 # ---------- configure / build ----------
 
 
+def cache_value(preset: str, key: str) -> Optional[str]:
+	"""Returns the cached value for `key` from build/<preset>/CMakeCache.txt, or None if missing."""
+	cache = build_dir(preset) / "CMakeCache.txt"
+	if not cache.is_file():
+		return None
+	prefix = f"{key}:"
+	try:
+		lines = cache.read_text(encoding="utf-8", errors="replace").splitlines()
+	except OSError:
+		return None
+	for line in lines:
+		if line.startswith(prefix) and "=" in line:
+			return line.split("=", 1)[1]
+	return None
+
+
 def configure(preset: str, fresh: bool = False, force: bool = False, extra_args: Sequence[str] = ()) -> None:
 	check_preset(preset)
 	ensure_msvc_environment()
@@ -144,8 +160,18 @@ def build(
 	warnings_as_errors: bool = False,
 ) -> None:
 	proc.require("cmake", "збірка")
-	extra = ["-DADVENT_WARNINGS_AS_ERRORS=ON"] if warnings_as_errors else ()
-	configure(preset, fresh=fresh, force=warnings_as_errors, extra_args=extra)
+	cached_werror = cache_value(preset, "ADVENT_WARNINGS_AS_ERRORS")
+	if warnings_as_errors:
+		needs_werror = fresh or cached_werror != "ON"
+		extra: Sequence[str] = ("-DADVENT_WARNINGS_AS_ERRORS=ON",) if needs_werror else ()
+		force = needs_werror
+	elif cached_werror == "ON":
+		extra = ("-DADVENT_WARNINGS_AS_ERRORS=OFF",)
+		force = True
+	else:
+		extra = ()
+		force = False
+	configure(preset, fresh=fresh, force=force, extra_args=extra)
 	cmd: List[str] = ["cmake", "--build", "--preset", preset]
 	names = [t for t in targets if t]
 	if names:
@@ -192,19 +218,26 @@ def link_compile_commands(preset: str) -> Path:
 
 
 def refresh_compile_commands_link(preset: str) -> None:
-	"""If the user opted in (./advent ide nvim created a symlink), keep it pointing at the last built preset."""
+	"""If the user opted in (./advent ide nvim), keep compile_commands.json in sync with the last built preset."""
 	source = build_dir(preset) / "compile_commands.json"
-	if proc.dry_run or not COMPILE_COMMANDS_LINK.is_symlink() or not source.exists():
+	if proc.dry_run or not source.exists():
 		return
-	current = os.readlink(COMPILE_COMMANDS_LINK)
-	target = str(source.relative_to(ROOT))
-	if current == target:
-		return
-	# Keep an active Clang compile_commands.json when running GCC/ASan builds so clangd stays stable.
-	if "-clang-" in current and "-clang-" not in target and COMPILE_COMMANDS_LINK.exists():
-		return
-	link_compile_commands(preset)
-	ui.hint(f"compile_commands.json → {target}")
+	if COMPILE_COMMANDS_LINK.is_symlink():
+		current = os.readlink(COMPILE_COMMANDS_LINK)
+		target = str(source.relative_to(ROOT))
+		if current == target:
+			return
+		# Keep an active Clang compile_commands.json when running GCC/ASan builds so clangd stays stable.
+		if "-clang-" in current and "-clang-" not in target and COMPILE_COMMANDS_LINK.exists():
+			return
+		link_compile_commands(preset)
+		ui.hint(f"compile_commands.json → {target}")
+	elif COMPILE_COMMANDS_LINK.is_file():
+		if COMPILE_COMMANDS_LINK.read_bytes() != source.read_bytes():
+			import shutil
+
+			shutil.copyfile(source, COMPILE_COMMANDS_LINK)
+			ui.hint(f"compile_commands.json оновлено → {source.relative_to(ROOT)}")
 
 
 def add_build_options(parser, targets: bool = True) -> None:

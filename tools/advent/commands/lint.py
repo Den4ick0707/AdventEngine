@@ -17,8 +17,8 @@ def _is_source(path: str) -> bool:
 
 
 def _all_sources() -> List[str]:
-	text = proc.capture_text(["git", "ls-files", "--cached", "--others", "--exclude-standard"]) or ""
-	return [f for f in text.splitlines() if _is_source(f)]
+	text = proc.capture_text(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]) or ""
+	return [f for f in text.split("\0") if f and _is_source(f)]
 
 
 def _expand_header_modules(paths: List[str]) -> List[str]:
@@ -30,7 +30,14 @@ def _expand_header_modules(paths: List[str]) -> List[str]:
 		elif norm.startswith("engine/include/advent/") and norm.endswith((".hpp", ".h", ".inl")):
 			parts = norm.split("/")
 			if len(parts) >= 4:
-				mod_dir = proc.ROOT / "engine" / "src" / parts[3]
+				for base in (proc.ROOT / "engine" / "src" / parts[3], proc.ROOT / "tests" / parts[3]):
+					if base.is_dir():
+						for cpp in base.rglob("*.cpp"):
+							sources.add(cpp.relative_to(proc.ROOT).as_posix())
+		elif norm.startswith("engine/src/") and norm.endswith((".hpp", ".h", ".inl")):
+			parts = norm.split("/")
+			if len(parts) >= 3:
+				mod_dir = proc.ROOT / "engine" / "src" / parts[2]
 				if mod_dir.is_dir():
 					for cpp in mod_dir.rglob("*.cpp"):
 						sources.add(cpp.relative_to(proc.ROOT).as_posix())
@@ -42,10 +49,16 @@ def _changed_sources(base: Optional[str] = None) -> List[str]:
 	if base:
 		merge_base = (proc.capture_text(["git", "merge-base", base, "HEAD"]) or "").strip()
 		ref = merge_base or base
-		changed.update((proc.capture_text(["git", "diff", "--name-only", ref]) or "").splitlines())
+		changed.update(f for f in (proc.capture_text(["git", "diff", "--name-only", "-z", ref]) or "").split("\0") if f)
 	else:
-		changed.update((proc.capture_text(["git", "diff", "--name-only", "HEAD"]) or "").splitlines())
-	changed.update((proc.capture_text(["git", "ls-files", "--others", "--exclude-standard"]) or "").splitlines())
+		changed.update(
+			f for f in (proc.capture_text(["git", "diff", "--name-only", "-z", "HEAD"]) or "").split("\0") if f
+		)
+	changed.update(
+		f
+		for f in (proc.capture_text(["git", "ls-files", "-z", "--others", "--exclude-standard"]) or "").split("\0")
+		if f
+	)
 	return _expand_header_modules(sorted(changed))
 
 
@@ -91,12 +104,15 @@ def run(args) -> int:
 		for _file, result in pool.map(check, files):
 			output = result.stdout.decode("utf-8", errors="replace").strip()
 			findings = [line for line in output.splitlines() if ": warning: " in line or ": error: " in line]
+			stderr = result.stderr.decode("utf-8", errors="replace").strip()
 			if findings:
 				problems += len(findings)
 				print(output)
+				if result.returncode != 0 and stderr:
+					print(stderr)
 			elif result.returncode != 0:
 				problems += 1
-				print(result.stderr.decode("utf-8", errors="replace").strip())
+				print(stderr)
 	if problems:
 		ui.error(f"clang-tidy: зауважень — {problems}")
 		return 1
