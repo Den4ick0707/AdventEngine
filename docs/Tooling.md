@@ -42,33 +42,34 @@ cd AdventEngine
 
 **Arch Linux**
 ```bash
-sudo pacman -S python git git-lfs cmake ninja clang shaderc vulkan-validation-layers ccache mold doxygen graphviz uv
+sudo pacman -S python git git-lfs cmake ninja clang shaderc vulkan-tools vulkan-validation-layers ccache mold doxygen graphviz uv
 uv tool install "clang-format==23.*"
-uv tool install "cmakelang[YAML]"
+uv tool install "cmakelang[YAML]==0.6.13"
 ```
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install python3 git git-lfs cmake ninja-build clang clang-tidy clangd glslc vulkan-validationlayers ccache doxygen graphviz
+sudo apt install python3 git git-lfs cmake ninja-build clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
+  libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols ccache doxygen graphviz
 uv tool install "clang-format==23.*"
-uv tool install "cmakelang[YAML]"
+uv tool install "cmakelang[YAML]==0.6.13"
 ```
 
 **macOS** ([Homebrew](https://brew.sh/))
 ```bash
 xcode-select --install          # компілятор, git і python3
-brew install git-lfs cmake ninja llvm shaderc ccache doxygen graphviz molten-vk uv
+brew install git-lfs cmake ninja llvm shaderc doxygen graphviz vulkan-loader molten-vk vulkan-tools ccache uv
 uv tool install "clang-format==23.*"
-uv tool install "cmakelang[YAML]"
+uv tool install "cmakelang[YAML]==0.6.13"
 ```
 `clang-tidy` і `clangd` входять до `llvm` (шлях `$(brew --prefix llvm)/bin`, хуки знаходять його самі).
-Для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) на macOS встановіть [Vulkan SDK](https://vulkan.lunarg.com/).
+На Apple Silicon Homebrew ставить бібліотеки в `/opt/homebrew/lib/`; для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) та гарантованого пошуку `libvulkan.dylib` без `DYLD_FALLBACK_LIBRARY_PATH` встановіть [Vulkan SDK](https://vulkan.lunarg.com/).
 
 **Windows** ([winget](https://learn.microsoft.com/windows/package-manager/))
 ```powershell
 winget install Python.Python.3.12 Git.Git GitHub.GitLFS Kitware.CMake Ninja-build.Ninja LLVM.LLVM ccache.ccache astral-sh.uv
 uv tool install "clang-format==23.*"
-uv tool install "cmakelang[YAML]"
+uv tool install "cmakelang[YAML]==0.6.13"
 ```
 Компілятор — Visual Studio 2022 (workload «Desktop development with C++»).
 
@@ -83,7 +84,7 @@ uv tool install "cmakelang[YAML]"
 
 | Хук | Що робить |
 |---|---|
-| `pre-commit` | Форматує C++ і CMake файли, що комітяться. Якщо файл частково застейджений — не чіпає, а зупиняє коміт з підказкою. Блокує файли > 5 МБ, що не в Git LFS |
+| `pre-commit` | Форматує C++ і CMake файли (блокує коміт, якщо `clang-format` або `cmake-format` не встановлено). Якщо файл частково застейджений — зупиняє коміт з підказкою. Перевіряє LFS-pointerи (блокує сирі бінарники в обхід LFS і файли > 5 МБ), забороняє вихідники (`.blend`, `.psd`, `.kra`, `.spp`) і вимагає `snake_case` у папках ресурсів |
 | `commit-msg` | Перевіряє формат Conventional Commits (див. [GitWorkflow.md](GitWorkflow.md)) |
 | `pre-push`, `post-checkout`, `post-commit`, `post-merge` | Службові хуки Git LFS |
 

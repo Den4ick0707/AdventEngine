@@ -87,6 +87,8 @@ docs(style): describe include order
    - **PR зі змінами `vendor/` (`git subtree add/pull`)** у `dev` та **релізні PR `dev` → `main`** — лише **Merge commit**: squash знищив би метадані `git-subtree-dir`/`git-subtree-split` (і зламав би майбутні `git subtree pull`) або розірвав спільну історію між `dev` і `main`.
 6. Гілку після злиття видаляємо (GitHub робить це автоматично).
 
+У кожному PR CI автоматично додає в Step Summary нагадування про правильну стратегію злиття (`Squash and merge` vs `Create a merge commit`). Чернетку записів для `CHANGELOG.md` можна згенерувати командою `./advent changelog`.
+
 ## Issues
 
 Нове issue створюється лише через форму (порожні вимкнені), шаблони — у `.github/ISSUE_TEMPLATE/`:
@@ -96,11 +98,12 @@ docs(style): describe include order
 | 🐞 Баг | Щось падає, працює не так або не збирається | `bug` |
 | ✨ Нова можливість | Ідея чи запит на функціональність | `enhancement` |
 | 🛠️ Задача | Рефакторинг, оновлення бібліотеки, налаштування, документація | `task` |
+| 📐 Архітектурне рішення (ADR) | Пропозиція нової архітектури, бібліотеки, API чи процесу | `task` |
 
 ## Захист гілок (GitHub Rulesets)
 
 Settings → Rules → Rulesets для `main` і `dev`:
 - заборонити прямий push, force-push і видалення гілок;
-- вимагати проходження всіх обов'язкових перевірок CI (`Checks`, `Linux (GCC)`, `Linux (Clang + Tidy)`, `macOS (Apple Silicon)`, `Windows (MSVC)`);
+- вимагати проходження всіх обов'язкових перевірок CI (`PR Title`, `Checks (Format, Docs, CLI)`, `Linux (GCC)`, `Linux (Clang + Tidy)`, `macOS (Apple Silicon)`, `Windows (MSVC)`);
 - для `dev` — вимагати 1 approve (із правом bypass для адміністратора в екстрених випадках);
 - для `main` — злиття лише через PR з `dev` (реліз або hotfix).

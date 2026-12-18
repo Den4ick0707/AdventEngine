@@ -10,7 +10,7 @@
 | Що | Правило | Приклад |
 |---|---|---|
 | Назва | `snake_case` + розширення стадії | `mesh.vert`, `mesh.frag`, `bloom_downsample.comp` |
-| Розширення | `.vert` `.frag` `.comp` `.geom` `.tesc` `.tese` | |
+| Розширення | `.vert` `.frag` `.comp` `.geom` `.tesc` `.tese` `.task` `.mesh` | |
 | Спільний код (`#include`) | `.glsl` у `shaders/common/` | `common/camera.glsl`, `common/lighting.glsl` |
 | Пара шейдерів одного проходу | однакова назва, різні розширення | `sky.vert` + `sky.frag` |
 

@@ -21,13 +21,20 @@
 | `format` | Відформатувати C++ і CMake (`--check` — лише перевірити, `--changed` — лише змінені файли) | ✅ |
 | `new module <назва>` | Новий модуль рушія: `Module.hpp` з групою Doxygen | ✅ |
 | `new class <модуль>/<Клас>` | Новий клас: `.hpp`, `.cpp` і файл тестів за правилами стилю | ✅ |
-| `new adr "<Назва>"` | Новий запис у журналі рішень з наступним номером | ✅ |
+| `new shader <назва> [--compute]` | Новий GLSL 460 шейдер: `.vert`+`.frag` або `.comp` у `engine_resource/shaders/` | ✅ |
+| `new app <назва>` | Новий міні-застосунок у `apps/<назва>/` (CMake, `Main.cpp`, `assets/.gitkeep`) | ✅ |
+| `new adr "<Назва>"` | Новий запис у журналі рішень (`docs/decisions/`) з наступним номером | ✅ |
+| `new spec "<Назва>"` | Нова дизайн-специфікація підсистеми (`docs/design/`) з наступним номером | ✅ |
+| `new doc "<Назва>"` | Нова сторінка документації (`docs/*.md`) за шаблоном | ✅ |
+| `new credits <папка>` | Файл ліцензій ресурсів `CREDITS.md` у вказаній папці | ✅ |
 | `docs` / `build docs` | HTML-документація (`--open`, `--serve`, `--strict` — попередження як помилки) | ✅ |
 | `clean` | Видалити збірку (`--all` — усю папку `build/`, `--docs` — документацію) | ✅ |
-| `build` | Зібрати рушій (`-c`, `-t`, `--compiler`, `--sanitize`, `--fresh`) | ✅ |
-| `run [app] [-- аргументи]` | Зібрати й запустити sandbox | ✅ |
+| `build` | Зібрати рушій (`-c`, `-t`, `-W`/`--warnings-as-errors`, `--compiler`, `--sanitize`, `--fresh`) | ✅ |
+| `run [app] [-- аргументи]` | Зібрати й запустити застосунок з `apps/` (`sandbox` за замовчуванням) | ✅ |
 | `test` | Тести (`--filter "*назва*"`, `--gpu`) | ✅ |
-| `lint` | clang-tidy: змінені файли, `--all` — увесь код, `--fix` — виправити, `--warnings-as-errors` | ✅ |
+| `lint` | clang-tidy: змінені файли, `--branch [dev]`, `--all`, `--fix`, `--warnings-as-errors` | ✅ |
+| `check` | Повний перед-PR gate (`--quick`, `--guards-only`, `--no-build`, `--no-sanitize`, `--no-lint`, `--no-docs`) | ✅ |
+| `changelog` | Згенерувати чернетку `CHANGELOG.md` із Conventional Commits (`--since`, `--all`, `--write`) | ✅ |
 | `shaders [--watch]` | Скомпілювати шейдери; з `--watch` — при кожній зміні | ✅ |
 | `ide nvim` | Посилання на `compile_commands.json` у корені для clangd | ✅ |
 | `ide xcode` / `ide vs` | Згенерувати й відкрити проєкт Xcode (macOS) / Visual Studio (Windows) | ✅ |
@@ -95,7 +102,13 @@
 ./advent new class audio/SoundBank              # .hpp + .cpp + тест
 ./advent new class core/Handle --header-only    # без .cpp
 ./advent new class core/Uuid --no-test          # без тесту
-./advent new adr "Система сутностей на ECS"     # docs/decisions/0010-systema-sutnostei-na-ecs.md
+./advent new shader mesh                        # mesh.vert + mesh.frag
+./advent new shader post/bloom_blur --compute   # bloom_blur.comp
+./advent new app demo_lights                    # новий застосунок у apps/
+./advent new adr "Система сутностей на ECS"     # docs/decisions/0013-systema-sutnostei-na-ecs.md
+./advent new spec "Модуль ядра core"            # docs/design/0001-modul-iadra-core.md
+./advent new doc "Робота з шейдерами"           # docs/RobotaZSheideramy.md
+./advent new credits engine_resource/textures   # CREDITS.md у папці ресурсів
 ```
 
 `new class` створює:
@@ -134,6 +147,7 @@ tools/advent/
 ├── host.py               ← визначення ОС, підказки встановлення
 ├── presets.py            ← вибір пресета, configure / build, середовище MSVC, compile_commands.json
 ├── formatting.py         ← clang-format / cmake-format (спільне для format і хуків)
+├── checks.py             ← guards: LFS-pointerи, заборонені вихідники, snake_case, межі API, Markdown
 ├── commands/             ← одна команда = один файл
 └── templates/            ← шаблони для new
 ```

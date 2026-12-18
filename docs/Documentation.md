@@ -61,9 +61,20 @@ class VulkanDevice { ... };
 
 Doxygen попереджає про незадокументовані публічні класи та функції; у CI запущено `./advent docs --strict`, тому попередження блокують злиття PR.
 
+## Шаблони документації
+
+Готові шаблони лежать у `docs/templates/` і створюються через `./advent new`:
+
+- `./advent new doc "Назва"` — довідка чи гайд у `docs/<Name>.md` (`docs/templates/doc.md`);
+- `./advent new spec "Назва"` — дизайн-специфікація підсистеми у `docs/design/NNNN-<slug>.md` (`docs/templates/spec.md`) із записом у [design/README.md](design/README.md);
+- `./advent new adr "Назва"` — архітектурне рішення у `docs/decisions/NNNN-<slug>.md` (`docs/decisions/0000-template.md`);
+- `./advent new credits <папка>` — файл ліцензій ресурсів `CREDITS.md` (`docs/templates/credits.md`);
+- `docs/templates/module_overview.md` — шаблон огляду завершеного модуля рушія.
+
 ## Сторінки в `docs/`
 
 - Кожен документ починається із заголовка `# Назва` — він стає назвою сторінки на сайті.
 - Посилання між документами — звичайні відносні Markdown-посилання: `[Стиль C++](style/Cpp.md)`.
   Вони працюють і на GitHub, і на сайті Doxygen.
+- Посилання на файли поза `INPUT` Doxygen (`AGENTS.md`, `AUTHORS.md`, `tools/...`, `.github/...`) пишемо в бектиках, щоб `./advent docs --strict` проходив без попереджень.
 - Новий документ додаємо до змісту в [docs/README.md](README.md).

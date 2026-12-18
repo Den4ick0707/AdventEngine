@@ -27,7 +27,7 @@
 
 1. **Languages:** Reply to the user in the language they use. Code, comments, Doxygen (`///`), and git commits are **English**. Documents in `docs/` and `CHANGELOG.md` are **Ukrainian**.
 2. **No `Co-Authored-By:` trailers:** Never add `Co-Authored-By:` or AI attribution footers to commits or PRs. Human authorship lives in [AUTHORS.md](AUTHORS.md). Enforced by `.githooks/commit-msg` and CI.
-3. **Use `./advent` for daily workflows:** Prefer `./advent build`, `./advent test`, `./advent run`, `./advent format`, `./advent lint`, `./advent docs --strict`, `./advent new module/class/adr` over ad-hoc commands.
+3. **Use `./advent` for daily workflows:** Prefer `./advent check`, `./advent build`, `./advent test`, `./advent run`, `./advent format`, `./advent lint --all`, `./advent docs --strict`, `./advent changelog`, and `./advent new module/class/shader/app/adr/spec/doc/credits` over ad-hoc commands.
 4. **Strict error handling & boundaries:** Never use `throw` in engine code (use `std::expected<T, Error>` + `[[nodiscard]]` + `ADVENT_ASSERT`). Keep `Vulkan`, `volk`, `VMA`, and `GLFW` strictly `PRIVATE` inside `engine/src/` — never leak them into `engine/include/advent/`.
 5. **Respect `vendor/`:** Never modify files inside `vendor/` unless intentionally applying an `// ADVENT PATCH: <reason>` documented in `vendor/README.md`, committed separately as `vendor(<lib>): ...`. PRs with `git subtree` changes and `dev -> main` releases MUST use **Merge commit** (never Squash).
 6. **Never edit accepted ADRs:** To supersede an accepted decision in `docs/decisions/`, create a new ADR with `./advent new adr` and update the old ADR's status line only.
@@ -40,12 +40,19 @@
 
 ## Verification Before Completion
 
-Before claiming code or docs changes are complete, run the relevant checks and verify zero errors:
+Before claiming code or docs changes are complete, run the full local gate and verify zero errors:
+
+```bash
+./advent check
+```
+
+Or run individual checks when narrowing scope:
 
 ```bash
 ./advent format --check
-./advent build
+./advent check --guards-only
+./advent build -W
 ./advent test
-./advent lint --warnings-as-errors
+./advent lint --all --warnings-as-errors
 ./advent docs --strict
 ```

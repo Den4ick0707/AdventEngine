@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+### Додано
+
+- Команда `./advent check` (повний перед-PR gate і режим `--guards-only` для CI) та `./advent changelog` для генерації чернеток `CHANGELOG.md` із Conventional Commits.
+- Модуль `tools/advent/checks.py` із жорсткими перевірками репозиторію: валідація LFS-pointerів, блокування вихідних файлів (`.blend`, `.psd`, `.kra`, `.spp`), контроль `snake_case` у папках ресурсів, заборона `throw` та приватних заголовків у `engine/include/`, перевірка битих Markdown-посилань і якорів.
+- Нові шаблони та команди `./advent new shader`, `./advent new app`, `./advent new doc`, `./advent new spec`, `./advent new credits`, а також папка `docs/templates/`, реєстр `docs/design/README.md` і форма GitHub Issue для пропозицій ADR.
+- Юніт-тести інструмента `./advent` у `tools/tests/test_advent.py` (запускаються в CI на Python 3.9).
+- Опція CMake `ADVENT_REQUIRE_SHADERS`, прапор `./advent build -W`/`--warnings-as-errors`, режим `--branch` у `./advent lint`, прапори `--info`/`--headless` у `advent_sandbox` та файл `.clangd` для стабільної роботи `clangd`.
+
+### Змінено
+
+- Суворіші перевірки в CI та локально: `-Wundef` і `-Wextra-semi` у GCC/Clang, `clang-20` + `clang-tidy-20` на Linux у CI, компіляція шейдерів на Windows через `glslc`, зафіксований `cmakelang[YAML]==0.6.13`, перевірка відповідності тегу версії в `release.yml`, компактний архів `0.x` без несамодостатніх `lib/`/`include/` та повні тексти ліцензій (`Vulkan-Headers/LICENSES/*`, `fmt.license.rst`).
+- Хук `pre-commit` тепер блокує коміт, якщо відсутні `clang-format` або `cmake-format`, а `commit-msg` перевіряє відсутність `Co-Authored-By:` на всіх комітах включно з merge-комітами.
+- Додано `CMAKE_OSX_DEPLOYMENT_TARGET=14.0` для macOS, `CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded` у `windows-debug`, `WIN32_LEAN_AND_MEAN`/`NOMINMAX` на Windows і робочу директорію для Xcode/VS.
+- Синхронізовано документацію, правила для ШІ-агентів, `LICENSE` та `AUTHORS.md`.
+
+### Виправлено
+
+- `advent::core::vulkanLoaderVersion()` більше не викликає `volkFinalize()`, якщо `volk` уже ініціалізовано рендерером.
+- `./advent ide xcode` тепер завжди перегенерує `.xcodeproj`, `./advent setup` використовує `git lfs install --local --skip-repo`, `./advent clean` прибирає битий симлінк `compile_commands.json`, а `./advent docs` точно парсить версію з `project(AdventEngine ...)`.
+- Усунено конфлікт `OUTPUT_DIR` шейдерів у multi-config генераторах, додано перевірку версії CMake для `DEPFILE`, нормалізацію CRLF для `cmake-format` на Windows, захист `compile_commands.json` від перезапису GCC-пресетом та виправлено порядок приватних заголовків у `.clang-format`.
+- Виправлено бите посилання в `.agents/external-skills/cpu-cache-opt/SKILL.md`.
+
 ## [0.1.0] — 2026-12-15
 
 ### Додано

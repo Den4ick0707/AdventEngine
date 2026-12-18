@@ -6,12 +6,12 @@ AdventEngine поширюється за ліцензією MIT ([LICENSE](LICEN
 
 | Бібліотека | Ліцензія | Текст ліцензії | Потрапляє в програму |
 |---|---|---|---|
-| Vulkan-Headers | Apache-2.0 або MIT | [vendor/Vulkan-Headers/LICENSE.md](vendor/Vulkan-Headers/LICENSE.md) | ✅ |
+| Vulkan-Headers | Apache-2.0 або MIT | [NOTICE](vendor/Vulkan-Headers/LICENSE.md), [Apache-2.0](vendor/Vulkan-Headers/LICENSES/Apache-2.0.txt), [MIT](vendor/Vulkan-Headers/LICENSES/MIT.txt) | ✅ |
 | volk | MIT | [vendor/volk/LICENSE.md](vendor/volk/LICENSE.md) | ✅ |
 | VulkanMemoryAllocator | MIT | [vendor/VulkanMemoryAllocator/LICENSE.txt](vendor/VulkanMemoryAllocator/LICENSE.txt) | ✅ |
 | GLFW | zlib | [vendor/glfw/LICENSE.md](vendor/glfw/LICENSE.md) | ✅ |
 | GLM | MIT (або Happy Bunny) | [vendor/glm/copying.txt](vendor/glm/copying.txt) | ✅ |
-| spdlog (з fmt) | MIT | [vendor/spdlog/LICENSE](vendor/spdlog/LICENSE) | ✅ |
+| spdlog (з fmt) | MIT | [vendor/spdlog/LICENSE](vendor/spdlog/LICENSE), [fmt.license.rst](vendor/spdlog/include/spdlog/fmt/bundled/fmt.license.rst) | ✅ |
 | stb_image | MIT або public domain | [vendor/stb/LICENSE](vendor/stb/LICENSE) | ✅ |
 | doctest | MIT | [vendor/doctest/LICENSE.txt](vendor/doctest/LICENSE.txt) | ❌ лише тести |
 | doxygen-awesome-css | MIT | [vendor/doxygen-awesome-css/LICENSE](vendor/doxygen-awesome-css/LICENSE) | ❌ лише документація |

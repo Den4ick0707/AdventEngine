@@ -79,7 +79,8 @@ cmake --list-presets              # пресети, доступні на цій
 | `ADVENT_BUILD_SANDBOX` | `ON` | Збирати sandbox |
 | `ADVENT_BUILD_TESTS` | `ON` | Збирати тести |
 | `ADVENT_COMPILE_SHADERS` | `ON` | Компілювати шейдери (потрібен `glslc`; якщо його немає — попередження, без помилки) |
-| `ADVENT_WARNINGS_AS_ERRORS` | `OFF` | Попередження в коді рушія — помилки (увімкнено в CI) |
+| `ADVENT_REQUIRE_SHADERS` | `OFF` | Завершити конфігурацію помилкою, якщо `glslc` не знайдено (увімкнено в CI і Release) |
+| `ADVENT_WARNINGS_AS_ERRORS` | `OFF` | Попередження в коді рушія — помилки (увімкнено в CI та `./advent build -W`) |
 | `ADVENT_USE_CCACHE` | `ON` (top-level) | Автоматично підключати `ccache` / `sccache`, якщо встановлено |
 | `ADVENT_USE_FAST_LINKER` | `ON` (top-level) | Автоматично використовувати `mold` або `lld` на Linux, якщо доступно |
 | `ADVENT_SANITIZERS` | порожньо | `address;undefined` — санітайзери (пресети `*-asan`) |
@@ -99,7 +100,8 @@ GLFW збирається з підтримкою і Wayland, і X11 — пот�
 
 ### macOS
 - Компілятор — Apple Clang з Xcode або Command Line Tools (`xcode-select --install`).
-- Для **запуску** Vulkan потрібен MoltenVK: `brew install molten-vk`. Для збірки — не потрібен.
+- Для пресетів macOS зафіксовано `CMAKE_OSX_DEPLOYMENT_TARGET=14.0` (під повну підтримку C++23 `std::expected`).
+- Для **запуску** Vulkan потрібен Vulkan loader і MoltenVK: `brew install vulkan-loader molten-vk` (або LunarG Vulkan SDK). Для збірки — не потрібен.
 - Розробка в Xcode: `./advent ide xcode` генерує і відкриває `build/macos-xcode/AdventEngine.xcodeproj`.
 - Релізи для macOS — лише **arm64** (Apple Silicon).
 

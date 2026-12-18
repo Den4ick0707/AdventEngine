@@ -2,6 +2,10 @@
 Заголовок PR — у форматі Conventional Commits, англійською: він стане повідомленням squash-коміту.
   feat(renderer): add swapchain recreation on window resize
 Правила: docs/GitWorkflow.md
+
+Стратегія злиття:
+  - Звичайні PR у dev → Squash and merge
+  - PR зі змінами vendor/ (git subtree) або dev → main → Create a merge commit (НЕ Squash!)
 -->
 
 ## Що змінено
@@ -31,8 +35,7 @@
 
 ## Чекліст
 
-- [ ] Проєкт збирається, тести проходять
-- [ ] Код відформатований (`clang-format`), нових попереджень `clang-tidy` немає
+- [ ] Пройдено `./advent check` (формат, guards, тести CLI, збірка `-W`, юніт-тести, ASan/UBSan, `clang-tidy`, Doxygen strict)
 - [ ] Публічні класи та функції задокументовані (`///`, англійською)
 - [ ] Нові тести для нової логіки (якщо доречно)
 - [ ] `CHANGELOG.md` → `[Unreleased]` оновлено (для `feat`, `fix`, `perf`, ламання API)
