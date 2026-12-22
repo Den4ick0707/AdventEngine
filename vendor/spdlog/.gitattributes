@@ -1,3 +1,0 @@
-# ADVENT PATCH: upstream has "* text=false", which git does not understand and treats as text;
-# that breaks binary files (logos/spdlog.png). Intended meaning: no line-ending conversion.
-* -text
