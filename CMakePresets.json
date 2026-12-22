@@ -83,17 +83,43 @@
       }
     },
     {
+      "name": "macos-ninja",
+      "hidden": true,
+      "inherits": [
+        "macos"
+      ],
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "/usr/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
+      }
+    },
+    {
       "name": "windows",
       "hidden": true,
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-ninja",
+      "hidden": true,
+      "inherits": [
+        "windows"
+      ],
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "toolset": {
+        "value": "host=x64",
+        "strategy": "external"
       },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "cl",
         "CMAKE_CXX_COMPILER": "cl",
-        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded"
+        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>"
       }
     },
     {
@@ -155,7 +181,7 @@
       "displayName": "macOS, Apple Clang, Debug",
       "inherits": [
         "base",
-        "macos",
+        "macos-ninja",
         "debug"
       ]
     },
@@ -164,7 +190,7 @@
       "displayName": "macOS, Apple Clang, Release",
       "inherits": [
         "base",
-        "macos",
+        "macos-ninja",
         "release"
       ]
     },
@@ -173,7 +199,7 @@
       "displayName": "macOS, Apple Clang, RelWithDebInfo",
       "inherits": [
         "base",
-        "macos",
+        "macos-ninja",
         "relwithdebinfo"
       ]
     },
@@ -182,7 +208,7 @@
       "displayName": "Windows, MSVC, Debug",
       "inherits": [
         "base",
-        "windows",
+        "windows-ninja",
         "debug"
       ]
     },
@@ -191,7 +217,7 @@
       "displayName": "Windows, MSVC, Release",
       "inherits": [
         "base",
-        "windows",
+        "windows-ninja",
         "release"
       ]
     },
@@ -200,7 +226,7 @@
       "displayName": "Windows, MSVC, RelWithDebInfo",
       "inherits": [
         "base",
-        "windows",
+        "windows-ninja",
         "relwithdebinfo"
       ]
     },
@@ -227,7 +253,7 @@
       "displayName": "macOS, Apple Clang, Debug + ASan/UBSan",
       "inherits": [
         "base",
-        "macos",
+        "macos-ninja",
         "asan"
       ]
     },
@@ -254,11 +280,6 @@
       "architecture": {
         "value": "x64",
         "strategy": "set"
-      },
-      "cacheVariables": {
-        "CMAKE_C_COMPILER": null,
-        "CMAKE_CXX_COMPILER": null,
-        "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": null
       }
     }
   ],
@@ -322,6 +343,16 @@
     {
       "name": "macos-asan",
       "configurePreset": "macos-asan"
+    },
+    {
+      "name": "macos-xcode-debug",
+      "configurePreset": "macos-xcode",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-vs-debug",
+      "configurePreset": "windows-vs",
+      "configuration": "Debug"
     }
   ],
   "testPresets": [
@@ -426,6 +457,22 @@
     {
       "name": "macos-asan",
       "configurePreset": "macos-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-xcode-debug",
+      "configurePreset": "macos-xcode",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-vs-debug",
+      "configurePreset": "windows-vs",
+      "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       }

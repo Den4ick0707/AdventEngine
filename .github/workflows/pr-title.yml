@@ -5,6 +5,10 @@ on:
     branches: [main, dev]
     types: [opened, synchronize, reopened, edited]
 
+concurrency:
+  group: pr-title-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -14,24 +18,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Validate Conventional Commit PR title
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-          title = os.environ.get("PR_TITLE", "").strip()
-          pattern = re.compile(
-              r"^(feat|fix|refactor|perf|test|docs|build|ci|vendor|chore)(\([a-z0-9_-]+\))?!?: \S.*[^.]$"
-          )
-          if not pattern.match(title):
-              print(f"::error::PR title does not follow Conventional Commits: {title!r}")
-              print("Expected: <type>(<scope>): <description without trailing period>")
-              print("Types: feat | fix | refactor | perf | test | docs | build | ci | vendor | chore")
-              sys.exit(1)
-          if len(title) > 100:
-              print(f"::error::PR title is {len(title)} chars (limit: 100): {title!r}")
-              sys.exit(1)
-          print(f"PR title OK: {title}")
-          PY
+      - name: Validate PR title and check PR body for AI attribution
+        env:
+          ADVENT_PR_TITLE: ${{ github.event.pull_request.title }}
+          ADVENT_PR_BODY: ${{ github.event.pull_request.body }}
+        run: ./advent hook check-pr

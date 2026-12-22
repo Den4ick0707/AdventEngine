@@ -25,7 +25,6 @@ CMAKE_FORMAT_VERSION = (0, 6, 13)
 
 TOOLS: List[Tool] = [
 	Tool("git", "репозиторій", True),
-	Tool("git-lfs", "ресурси (Git LFS)", True, version_args=("version",)),
 	Tool("cmake", "збірка", True, (3, 25)),
 	Tool("ninja", "збірка", True),
 	Tool("clang-format", "форматування C++", True, (18,)),
@@ -34,7 +33,7 @@ TOOLS: List[Tool] = [
 	Tool("clangd", "автодоповнення в редакторі", False),
 	Tool("glslc", "компіляція шейдерів", False),
 	Tool("ccache", "кешування збірки", False),
-	Tool("doxygen", "документація", False, (1, 10)),
+	Tool("doxygen", "документація", False, (1, 9, 8)),
 	Tool("dot", "діаграми в документації", False, version_args=("-V",)),
 	Tool("vulkaninfo", "діагностика Vulkan", False, version_args=("--summary",)),
 	Tool("uv", "керування фіксованими інструментами Python", False),
@@ -75,13 +74,13 @@ def _compiler_version(compiler: str) -> Optional[Tuple[int, ...]]:
 
 def _compiler() -> Tuple[bool, str]:
 	plat = host.current_platform()
-	candidates = {"linux": ["g++", "clang++"], "macos": ["clang++"], "windows": ["cl", "clang-cl", "clang++"]}
+	candidates = {"linux": ["g++", "g++-14", "clang++"], "macos": ["clang++"], "windows": ["cl", "clang-cl", "clang++"]}
 	found = [c for c in candidates.get(plat, ["c++"]) if proc.which(c)]
 	if found:
 		details: List[str] = []
 		any_valid = False
 		min_versions = {
-			"linux": {"g++": (14,), "clang++": (18,)},
+			"linux": {"g++": (14,), "g++-14": (14,), "clang++": (18,)},
 			"macos": {"clang++": (16,)},
 			"windows": {"cl": (19, 40)},
 		}.get(plat, {})
@@ -182,12 +181,6 @@ def _check_git() -> bool:
 		ui.ok("шаблон коміту увімкнений")
 	else:
 		ui.warn("шаблон коміту не увімкнений — виконай ./advent setup")
-		good = False
-	lfs = proc.capture_text(["git", "config", "--get", "filter.lfs.process"])
-	if lfs:
-		ui.ok("Git LFS налаштований")
-	else:
-		ui.warn("Git LFS не налаштований — виконай ./advent setup")
 		good = False
 	if host.current_platform() == "windows":
 		claude_skills = proc.ROOT / ".claude" / "skills"

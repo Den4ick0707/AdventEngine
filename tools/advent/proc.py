@@ -56,6 +56,11 @@ verbose = False
 Command = Sequence[Union[str, Path]]
 
 
+def write_utf8_lf(path: Path, text: str) -> None:
+	"""Writes UTF-8 text with strict LF line endings on every OS (Python 3.9+ safe)."""
+	path.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))
+
+
 def which(tool: str) -> Optional[str]:
 	return shutil.which(tool)
 

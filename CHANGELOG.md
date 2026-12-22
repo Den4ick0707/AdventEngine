@@ -8,9 +8,11 @@
 ### Додано
 
 - Команда `./advent check` (повний перед-PR gate і режим `--guards-only` для CI) та `./advent changelog` для генерації чернеток `CHANGELOG.md` із Conventional Commits.
-- Модуль `tools/advent/checks.py` із жорсткими перевірками репозиторію: валідація LFS-вказівників, блокування вихідних файлів (`.blend`, `.psd`, `.kra`, `.spp`), контроль `snake_case` у папках ресурсів (включно з `tests/data/`), заборона `throw` та приватних заголовків у `engine/include/`, перевірка битих Markdown-посилань, якорів і міжфайлових Doxygen-якорів.
-- Нові шаблони та команди `./advent new shader`, `./advent new app`, `./advent new doc`, `./advent new spec`, `./advent new credits`, а також папка `docs/templates/`, реєстр `docs/design/README.md` і форма GitHub Issue для пропозицій ADR.
-- Юніт-тести інструмента `./advent` у `tools/tests/test_advent.py` (запускаються в CI на Python 3.9).
+- Модуль `tools/advent/checks.py` із жорсткими перевірками репозиторію: ліміт розміру файлів ≤ 5 МБ (поза `vendor/`), блокування вихідних файлів (`.blend`, `.psd`, `.kra`, `.spp`), контроль `snake_case` у папках ресурсів (включно з `tests/data/`), заборона `throw` та приватних/відносних заголовків у `engine/include/`, перевірка битих Markdown-посилань, якорів, міжфайлових Doxygen-якорів і SSOT/governance.
+- Нові шаблони документів (`docs/templates/`), команди `./advent new doc`, `./advent new spec`, `./advent new credits`, еталонні шаблони коду для ручного створення (`docs/templates/cpp/`), реєстр `docs/design/README.md`, перша специфікація `docs/design/0001-core-foundation.md` та форма GitHub Issue для пропозицій ADR.
+- Нові проєктні скіли C++23 та CS (`.agents/skills/advent-cpp23-patterns`, `advent-data-structures`, `advent-math-geometry`), SSOT-матриця в `docs/README.md` і автоматичні перевірки governance/SSOT, ізоляції `vendor/`-комітів та AI-атрибуції в описах PR.
+- Реальний smoke-шейдер (`engine_resource/shaders/fullscreen.vert` + `common/fullscreen.glsl`), розділення тестів на CTest-набори `unit` (CPU-only) і `gpu`, опція CMake `ADVENT_BUILD_APPS` та CI smoke-тест зовнішнього `add_subdirectory()`.
+- Юніт-тести інструмента `./advent` у `tools/tests/test_advent.py` (33 тести, запускаються в CI на Linux, macOS і Windows).
 - Опція CMake `ADVENT_REQUIRE_SHADERS`, прапор `./advent build -W`/`--warnings-as-errors`, режим `--branch` у `./advent lint`, прапори `--info`/`--headless` у `advent_sandbox` та файл `.clangd` для стабільної роботи `clangd`.
 
 ### Змінено
@@ -18,9 +20,15 @@
 - Суворіші перевірки в CI та локально: `-Wundef` і `-Wextra-semi` у GCC/Clang, `clang-20` + `clang-tidy-20` на Linux у CI, компіляція шейдерів на Windows через `glslc`, зафіксований `cmakelang[YAML]==0.6.13`, перевірка відповідності тегу версії в `release.yml`, компактний архів `0.x` без несамодостатніх `lib/`/`include/` та повні тексти ліцензій (`Vulkan-Headers/LICENSES/*`, `fmt.license.rst`).
 - Хук `pre-commit` тепер блокує коміт, якщо відсутні `clang-format` або `cmake-format`, а `commit-msg` перевіряє відсутність `Co-Authored-By:` на всіх комітах включно з merge-комітами.
 - Додано `CMAKE_OSX_DEPLOYMENT_TARGET=14.0` для macOS, `CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded` у `windows-debug`, `WIN32_LEAN_AND_MEAN`/`NOMINMAX` на Windows і робочу директорію для Xcode/VS.
-- Синхронізовано документацію, правила для ШІ-агентів, `LICENSE` та `AUTHORS.md`.
+- Синхронізовано документацію, правила для ШІ-агентів, `LICENSE` та `AUTHORS.md`; консолідовано журнал рішень (`docs/decisions/0001`–`0011`, об'єднано повне вендорування в ADR 0001, зафіксовано канонічний тип `advent::core::Error` у ADR 0009 і специфікації `0001-core-foundation.md`).
+- Відмова від **Git LFS** ([ADR 0007](docs/decisions/0007-asset-storage.md)): видалено 4 LFS-хуки та правила LFS у `.gitattributes`, запроваджено безкоштовну дворівневу стратегію ресурсів (≤ 5 МБ у Git, важкі пакети поза Git).
+- Видалено `vendor/spdlog/` (логування Фази 1 будуватиметься як власний модуль на C++23 `<format>`), прибрано CLI-кодогенерацію C++/GLSL і `./advent build docs` (замінено на ручне створення за `docs/templates/cpp/` та `./advent docs`), очищено дублікати зовнішніх скілів.
 
 ### Виправлено
+
+- CMake і кросплатформність: `Docs.cmake` (`Doxygen_dot_FOUND`/`Doxygen::dot` для Graphviz і out-of-source ізоляція), `Dependencies.cmake` (захист від колізій `doctest`/`stb` при `add_subdirectory()`), `ProjectDefaults.cmake` і `CompilerWarnings.cmake` (коректні прапорці MSVC vs `clang-cl`, `PUBLIC /utf-8`, `/opt/homebrew/lib` `BUILD_RPATH` на Apple Silicon), `CMakePresets.json` (виправлено `Embedded` PDB лише для `Debug`/`RelWithDebInfo`, `x64`/`host=x64`, `/usr/bin/clang` для macOS Ninja, пресети `macos-xcode-debug` і `windows-vs-debug`) та `Shaders.cmake` (`-g` у `RelWithDebInfo`, `COMMAND_EXPAND_LISTS`, `*.glsl` fallback `DEPENDS`).
+- Ліцензії та `vendor/`: відновлено upstream Apache-2.0 заголовок у `vendor/Vulkan-Headers/.gitattributes`, додано 9 Wayland MIT та `SDL_GameControllerDB` zlib ліцензій у `release.yml`, виправлено детермінований `.tar.gz` (`gzip mtime=0`) і перевірку анотованих тегів.
+- CLI, хуки й CI: `pre-commit` тепер інспектує застейджені блоби `engine/` (`git show :path`), `write_utf8_lf()` захищає від CRLF на Windows, `lint.py` додає `--extra-arg=-Wno-unknown-warning-option` для GCC-пресетів, `check.py` використовує `ast.parse` без створення `.pyc` і пропускає `clang-tidy` на Windows MSVC, `tools/setup_github.py` примусово задає `merge`-only на `Protect main` і захист тегів `Protect release tags`.
 
 - `cmake/Shaders.cmake`: замінено пару генераторних виразів `$<$<CONFIG:Release>:-O> $<$<NOT:$<CONFIG:Release>>:-g>` на `$<IF:$<CONFIG:Release>,-O,-g>`, що усуває передавання порожнього аргументу `""` у `glslc` на всіх конфігураціях і генераторах.
 - `advent::core::vulkanLoaderVersion()` тепер потокобезпечна і повертає `std::nullopt` при нульовій версії loader'а; у `apps/sandbox/src/Main.cpp` і шаблоні `AppMain.cpp` додано захист від `argc <= 0` і `nullptr` перед `subspan(1)`.
@@ -55,7 +63,7 @@
 - Команди `./advent build`, `run`, `test`, `lint`, `shaders`, `ide xcode` / `vs` / `nvim`.
 - GitHub Actions: кросплатформний CI (Linux GCC/Clang/ASan + `clang-tidy`, macOS arm64/ASan, Windows MSVC, формат, Doxygen strict, Python 3.9 check, перевірка заголовка PR), автопублікація документації на GitHub Pages, авторелізи на тег `v*.*.*` зі зведеними ліцензіями та Dependabot.
 - Автоматичне підхоплення `ccache`/`sccache` і швидкого лінкера (`mold`/`lld`), CMake-таргет `docs`, оновлення git-коміту під час збірки (`GitCommit.cpp`), збереження підпапок у компіляції шейдерів та ізоляція `Vulkan`/`volk`/`VMA` як `PRIVATE`-залежностей `Advent::Engine`.
-- Середовище для ШІ-агентів ([ADR 0012](docs/decisions/0012-ai-agents-and-skills.md)): `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, спільні скіли в `.agents/skills/` (із симлінком `.claude/skills`), ізольовані аудовані зовнішні скіли в `.agents/external-skills/`, файл `AUTHORS.md`, заборона `Co-Authored-By:` у хуку й CI, а також `docs/Roadmap.md`.
+- Середовище для ШІ-агентів ([ADR 0011](docs/decisions/0011-ai-agents-and-skills.md)): `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, спільні скіли в `.agents/skills/` (із симлінком `.claude/skills`), ізольовані аудовані зовнішні скіли в `.agents/external-skills/`, файл `AUTHORS.md`, заборона `Co-Authored-By:` у хуку й CI, а також `docs/Roadmap.md`.
 
 [Unreleased]: https://github.com/Den4ick0707/AdventEngine/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Den4ick0707/AdventEngine/releases/tag/v0.1.0

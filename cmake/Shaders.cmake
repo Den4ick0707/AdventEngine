@@ -25,6 +25,9 @@ function(advent_add_shaders target)
 	)
 	if(NOT ADVENT_COMPILE_SHADERS)
 		add_custom_target(${target})
+		if(_arg_OUTPUT_DIR)
+			set_target_properties(${target} PROPERTIES ADVENT_SHADER_OUTPUT_DIR "${_arg_OUTPUT_DIR}")
+		endif()
 		return()
 	endif()
 	if(NOT ADVENT_GLSLC)
@@ -34,10 +37,16 @@ function(advent_add_shaders target)
 			message(WARNING "glslc not found: shaders will not be compiled (./advent doctor)")
 		endif()
 		add_custom_target(${target})
+		if(_arg_OUTPUT_DIR)
+			set_target_properties(${target} PROPERTIES ADVENT_SHADER_OUTPUT_DIR "${_arg_OUTPUT_DIR}")
+		endif()
 		return()
 	endif()
 	if(NOT _arg_SOURCES)
 		add_custom_target(${target})
+		if(_arg_OUTPUT_DIR)
+			set_target_properties(${target} PROPERTIES ADVENT_SHADER_OUTPUT_DIR "${_arg_OUTPUT_DIR}")
+		endif()
 		return()
 	endif()
 
@@ -57,6 +66,20 @@ function(advent_add_shaders target)
 		set(_use_depfile ON)
 	endif()
 
+	set(_shader_headers "")
+	if(NOT _use_depfile)
+		file(
+			GLOB_RECURSE
+			_shader_headers
+			CONFIGURE_DEPENDS
+			"${_arg_BASE_DIR}/*.glsl"
+		)
+	endif()
+
+	# Debug gets -g, RelWithDebInfo gets -g -O, Release gets -O.
+	set(_glslc_debug_flag "$<$<CONFIG:Debug,RelWithDebInfo>:-g>")
+	set(_glslc_opt_flag "$<$<NOT:$<CONFIG:Debug>>:-O>")
+
 	set(_outputs)
 	foreach(_source IN LISTS _arg_SOURCES)
 		file(
@@ -75,26 +98,28 @@ function(advent_add_shaders target)
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Debug>,-g,-O> -I ${_arg_BASE_DIR} -MD -MF
-					${_output}.d -o ${_output} ${_source}
+					${ADVENT_GLSLC} --target-env=vulkan1.3 "${_glslc_debug_flag}" "${_glslc_opt_flag}" -I
+					${_arg_BASE_DIR} -MD -MF ${_output}.d -o ${_output} ${_source}
 				MAIN_DEPENDENCY ${_source}
 				DEPFILE ${_output}.d
 				COMMENT "GLSL ${_rel}"
-				VERBATIM
+				VERBATIM COMMAND_EXPAND_LISTS
 			)
 		else()
 			add_custom_command(
 				OUTPUT ${_output}
 				COMMAND ${CMAKE_COMMAND} -E make_directory ${_out_dir}
 				COMMAND
-					${ADVENT_GLSLC} --target-env=vulkan1.3 $<IF:$<CONFIG:Debug>,-g,-O> -I ${_arg_BASE_DIR} -o ${_output}
-					${_source}
+					${ADVENT_GLSLC} --target-env=vulkan1.3 "${_glslc_debug_flag}" "${_glslc_opt_flag}" -I
+					${_arg_BASE_DIR} -o ${_output} ${_source}
 				MAIN_DEPENDENCY ${_source}
+				DEPENDS ${_shader_headers}
 				COMMENT "GLSL ${_rel}"
-				VERBATIM
+				VERBATIM COMMAND_EXPAND_LISTS
 			)
 		endif()
 		list(APPEND _outputs ${_output})
 	endforeach()
 	add_custom_target(${target} ALL DEPENDS ${_outputs})
+	set_target_properties(${target} PROPERTIES ADVENT_SHADER_OUTPUT_DIR "${_arg_OUTPUT_DIR}")
 endfunction()

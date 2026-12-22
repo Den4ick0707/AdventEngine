@@ -1,5 +1,5 @@
 # AdventEngine — CMake formatting (cmakelang / cmake-format).
-# Install: uv tool install "cmakelang[YAML]"   (or: pipx install "cmakelang[YAML]")
+# Install: uv tool install "cmakelang[YAML]==0.6.13"   (or: pipx install "cmakelang[YAML]==0.6.13")
 # Rules explained in docs/style/CMake.md
 format:
   # One tab per indentation level, like C++.
@@ -27,10 +27,3 @@ format:
 
 markup:
   enable_markup: false
-
-lint:
-  # Our naming: functions/macros advent_*, variables ADVENT_* (public) or _lower (local).
-  function_pattern: "[0-9a-z_]+"
-  macro_pattern: "[0-9a-z_]+"
-  max_conditionals_custom_parser: 2
-  max_statement_spacing: 1

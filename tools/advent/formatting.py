@@ -8,8 +8,7 @@ from typing import Optional
 from advent import proc, ui
 
 CPP_SUFFIXES = {".c", ".cpp", ".hpp", ".h", ".inl", ".cc", ".cxx", ".mm"}
-# Templates contain ${placeholders} that formatters would mangle.
-EXCLUDED_DIRS = ("vendor/", "build/", "tools/advent/templates/")
+EXCLUDED_DIRS = ("vendor/", "build/")
 
 
 def is_excluded(path: str) -> bool:

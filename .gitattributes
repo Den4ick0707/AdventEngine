@@ -32,7 +32,7 @@ advent  text eol=lf
 *.mesh  text
 *.hlsl  text
 
-# Binary files: never touch line endings, never diff.
+# Binary files: never touch line endings, never diff (small assets only; heavy assets live outside git — ADR 0007).
 *.spv   binary
 *.png   binary
 *.jpg   binary
@@ -52,83 +52,11 @@ advent  text eol=lf
 *.flac  binary
 *.glb   binary
 *.fbx   binary
-*.blend binary
 *.bin   binary
 *.ico   binary
 
 # Vendored third-party code: stored byte-for-byte as upstream has it (no line-ending conversion,
 # otherwise `git subtree pull` conflicts), collapsed in GitHub diffs, excluded from language stats.
 vendor/** -text -eol linguist-vendored
-
-# ---------- Git LFS ----------
-# Binary assets are stored in Git LFS (docs/decisions/0007-git-lfs.md).
-# Scoped to asset folders on purpose: images inside vendor/ and docs/ stay regular git files.
-# Requires `git lfs install` once per machine (./advent setup does it).
-engine_resource/**/*.png   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.jpg   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.jpeg  filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.tga   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.bmp   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.hdr   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.exr   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.ktx   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.ktx2  filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.dds   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.glb   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.gltf  filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.bin   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.fbx   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.obj   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.ttf   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.otf   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.wav   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.ogg   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.mp3   filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.flac  filter=lfs diff=lfs merge=lfs -text
-engine_resource/**/*.ico   filter=lfs diff=lfs merge=lfs -text
-
-apps/*/assets/**/*.png     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.jpg     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.jpeg    filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.tga     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.bmp     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.hdr     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.exr     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.ktx     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.ktx2    filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.dds     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.glb     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.gltf    filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.bin     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.fbx     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.obj     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.ttf     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.otf     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.wav     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.ogg     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.mp3     filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.flac    filter=lfs diff=lfs merge=lfs -text
-apps/*/assets/**/*.ico     filter=lfs diff=lfs merge=lfs -text
-
-tests/data/**/*.png        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.jpg        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.jpeg       filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.tga        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.bmp        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.hdr        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.exr        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.ktx        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.ktx2       filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.dds        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.glb        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.gltf       filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.bin        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.fbx        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.obj        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.ttf        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.otf        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.wav        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.ogg        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.mp3        filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.flac       filter=lfs diff=lfs merge=lfs -text
-tests/data/**/*.ico        filter=lfs diff=lfs merge=lfs -text
+# Project-owned dependency & patch registry: stays normal Markdown with LF and visible PR diffs.
+vendor/README.md text eol=lf diff=markdown -linguist-vendored

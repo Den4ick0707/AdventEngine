@@ -4,6 +4,6 @@
 
 namespace advent::core::detail {
 
-[[nodiscard]] std::string_view gitCommit();
+[[nodiscard]] std::string_view gitCommit() noexcept;
 
 } // namespace advent::core::detail

@@ -67,7 +67,7 @@ IncludeCategories:
   - Regex: '^<(volk\.h|vulkan/)'
     Priority: 3
   # Other vendor libraries
-  - Regex: '^<(GLFW|glm|spdlog|fmt|vk_mem_alloc|doctest|stb_)'
+  - Regex: '^<(GLFW|glm|vk_mem_alloc|doctest|stb_)'
     Priority: 4
   # Standard library (no extension)
   - Regex: '^<[a-z_]+>$'

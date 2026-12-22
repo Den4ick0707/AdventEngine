@@ -17,20 +17,20 @@ _RECORD_SEP = "\x1e"
 _FIELD_SEP = "\x1f"
 
 _SECTION_ORDER = ("Додано", "Змінено", "Виправлено", "Інфраструктура")
+_UNRELEASED_RE = re.compile(r"(^## \[Unreleased\][^\n]*\n)(.*?)(?=^## \[|^\[[^\]]+\]:|\Z)", re.MULTILINE | re.DOTALL)
 
 
 def _latest_tag() -> Optional[str]:
+	"""Returns the highest SemVer v*.*.* tag (safe even after hotfix back-merges from main to dev)."""
+	tags = proc.capture_text(["git", "-c", "versionsort.suffix=-", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
+	if tags:
+		for line in tags.splitlines():
+			tag = line.strip()
+			if tag:
+				return tag
 	text = proc.capture_text(["git", "describe", "--tags", "--abbrev=0", "--match", "v*.*.*"])
 	if text and text.strip():
 		return text.strip()
-	# Release tags live on main; on dev they may be unreachable from HEAD.
-	tags = proc.capture_text(["git", "-c", "versionsort.suffix=-", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
-	if not tags:
-		return None
-	for line in tags.splitlines():
-		tag = line.strip()
-		if tag:
-			return tag
 	return None
 
 
@@ -49,7 +49,7 @@ def parse_commits(raw_log: str) -> List[Tuple[str, str]]:
 
 
 def group_commits(commits: Sequence[Tuple[str, str]], *, include_all: bool = False) -> Dict[str, List[str]]:
-	"""Groups Conventional Commits into Ukrainian Keep a Changelog sections."""
+	"""Groups Conventional Commits into Ukrainian Keep a Changelog sections (docs/Versioning.md)."""
 	groups: Dict[str, List[str]] = {name: [] for name in _SECTION_ORDER}
 	for subject, body in commits:
 		match = _COMMIT_RE.match(subject)
@@ -68,7 +68,7 @@ def group_commits(commits: Sequence[Tuple[str, str]], *, include_all: bool = Fal
 			groups["Додано"].append(line)
 		elif ctype == "fix":
 			groups["Виправлено"].append(line)
-		elif ctype in ("perf", "refactor"):
+		elif ctype == "perf":
 			groups["Змінено"].append(line)
 		elif include_all:
 			groups["Інфраструктура"].append(line)
@@ -88,18 +88,22 @@ def render_markdown(groups: Dict[str, List[str]]) -> str:
 	return "\n".join(lines).rstrip()
 
 
-def _insert_into_changelog(rendered: str) -> None:
+def _insert_into_changelog(rendered: str, *, force: bool = False) -> None:
 	changelog_path = proc.ROOT / "CHANGELOG.md"
 	if not changelog_path.is_file():
 		raise ui.AdventError("не знайдено CHANGELOG.md")
 	text = changelog_path.read_text(encoding="utf-8")
-	marker = "## [Unreleased]"
-	if marker not in text:
+	if "## [Unreleased]" not in text:
 		raise ui.AdventError("у CHANGELOG.md не знайдено розділ ## [Unreleased]")
-	pattern = re.compile(r"(^## \[Unreleased\][^\n]*\n)(.*?)(?=^## \[|\Z)", re.MULTILINE | re.DOTALL)
-	match = pattern.search(text)
+	match = _UNRELEASED_RE.search(text)
 	if not match:
 		raise ui.AdventError("не вдалося розібрати розділ ## [Unreleased] у CHANGELOG.md")
+	existing_body = match.group(2).strip()
+	if existing_body and not force:
+		raise ui.AdventError(
+			"розділ ## [Unreleased] у CHANGELOG.md вже містить записи; "
+			"перезапис знищить українські нотатки (передай --force, якщо впевнений)"
+		)
 	tail = text[match.end():]
 	replacement = f"{match.group(1)}\n{rendered}\n" + ("\n" if tail else "")
 	updated = text[:match.start()] + replacement + tail
@@ -107,7 +111,7 @@ def _insert_into_changelog(rendered: str) -> None:
 		print(ui.dim("[dry-run] ") + "буде оновлено розділ ## [Unreleased] у CHANGELOG.md:")
 		print(rendered)
 		return
-	changelog_path.write_text(updated, encoding="utf-8")
+	proc.write_utf8_lf(changelog_path, updated)
 	ui.ok("чернетку записано в CHANGELOG.md → ## [Unreleased]")
 
 
@@ -128,7 +132,7 @@ def run(args) -> int:
 
 	rendered = render_markdown(groups)
 	if args.write:
-		_insert_into_changelog(rendered)
+		_insert_into_changelog(rendered, force=args.force)
 	else:
 		ui.header(f"Чернетка CHANGELOG ({rev_range})")
 		print(rendered)
@@ -140,14 +144,19 @@ def register(subparsers, common) -> None:
 		subparsers, common, "changelog",
 		help="згенерувати чернетку CHANGELOG.md із Conventional Commits",
 		description="Читає коміти від останнього тегу v*.*.* (або від --since) та групує їх за секціями\n"
-		            "Keep a Changelog (Додано / Змінено / Виправлено). З --write оновлює ## [Unreleased].",
+		            "Keep a Changelog (Додано / Змінено / Виправлено). З --write оновлює порожній ## [Unreleased].",
 		epilog="приклади:\n"
 		       "  ./advent changelog                 показати чернетку від останнього тегу\n"
-		       "  ./advent changelog --all           включити build/ci/docs/vendor/chore/test\n"
+		       "  ./advent changelog --all           включити refactor/build/ci/docs/vendor/chore/test\n"
 		       "  ./advent changelog --since v0.1.0  від конкретного коміту чи тегу\n"
-		       "  ./advent changelog --write         записати у CHANGELOG.md → ## [Unreleased]",
+		       "  ./advent changelog --write         записати у порожній ## [Unreleased] (або з --force)",
 	)
 	parser.add_argument("--since", help="початковий тег або коміт (за замовчуванням — останній v*.*.*)")
-	parser.add_argument("--all", action="store_true", help="додати секцію «Інфраструктура» (build/ci/docs/vendor/chore)")
-	parser.add_argument("--write", action="store_true", help="замінити вміст ## [Unreleased] у CHANGELOG.md")
+	parser.add_argument(
+		"--all",
+		action="store_true",
+		help="додати секцію «Інфраструктура» (refactor/build/ci/docs/vendor/chore/test)",
+	)
+	parser.add_argument("--write", action="store_true", help="записати у ## [Unreleased] у CHANGELOG.md")
+	parser.add_argument("--force", action="store_true", help="перезаписати непорожній ## [Unreleased] разом із --write")
 	parser.set_defaults(func=run)

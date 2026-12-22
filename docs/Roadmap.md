@@ -17,17 +17,17 @@
 ## Фази розробки
 
 ### Фаза 0 — Інфраструктура та каркас ✅ *(завершено)*
-- Правила проєкту, стиль коду, ADR 0001–0012, `./advent` CLI, git-хуки, Git LFS.
-- Сторонні бібліотеки у `vendor/` (`Vulkan-Headers`, `volk`, `VMA`, `GLFW`, `GLM`, `spdlog`, `stb_image`, `doctest`, `doxygen-awesome-css`).
-- CMake Presets (Linux GCC/Clang/ASan, macOS arm64/ASan, Windows MSVC), ізоляція `Vulkan`/`volk`/`VMA`/`GLFW` як `PRIVATE`, `ccache`/`mold`, компіляція шейдерів.
+- Правила проєкту, стиль коду, ADR 0001–0011, `./advent` CLI, git-хуки, безкоштовна стратегія ресурсів без Git LFS.
+- Сторонні бібліотеки у `vendor/` (`Vulkan-Headers`, `volk`, `VMA`, `GLFW`, `GLM`, `stb_image`, `doctest`, `doxygen-awesome-css`).
+- CMake Presets (Linux GCC/Clang/ASan, macOS arm64/ASan, Windows MSVC), ізоляція `Vulkan`/`volk`/`VMA`/`GLFW`/`stb_image` як `PRIVATE`, `ccache`/`mold`, компіляція шейдерів.
 - CI на 3 ОС, `clang-tidy`, Doxygen strict → GitHub Pages, авторелізи `v*.*.*`, захист гілок (`dev`, `main`).
 - Крос-агентне середовище (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, ізольовані зовнішні скіли).
 
 ### Фаза 1 — Фундамент `core` *(наступна — `v0.2.0`)*
-Мета: базовий шар, на який спиратимуться всі інші модулі (за [ADR 0009](decisions/0009-error-handling.md)).
-- `Error` (`advent::core::Error` + коди/контекст помилок) та хелпери для `std::expected<T, Error>`.
+Мета: базовий шар, на який спиратимуться всі інші модулі (за [ADR 0009](decisions/0009-error-handling.md) та специфікацією [0001-core-foundation.md](design/0001-core-foundation.md)).
+- `Error` (`advent::core::Error` + коди/контекст помилок) та хелпери для `std::expected<T, advent::core::Error>`.
 - `Assert` (`ADVENT_ASSERT`, `ADVENT_VERIFY`, `ADVENT_UNREACHABLE` — зупинка в Debug, нуль вартості в Release).
-- `Log` (`ADVENT_LOG_TRACE/DEBUG/INFO/WARN/ERROR/CRITICAL`) → переведення `spdlog::spdlog` у `PRIVATE`.
+- `Log` — власна легка система логування (`ADVENT_LOG_TRACE/DEBUG/INFO/WARN/ERROR/CRITICAL`) на C++23 `<format>` без сторонніх залежностей.
 - Базові утиліти: `Handle` / `HandlePool` (generation-based індекси), `Clock` / `Time`, типізована шина подій, базові алокатори (arena / pool за потреби), юніт-тести на `doctest`.
 
 ### Фаза 2 — Платформа `platform` (`v0.3.0`)

@@ -27,10 +27,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          lfs: false
           fetch-depth: 0
 
-      - name: Validate SemVer tag, main ancestry, CMake version, and CHANGELOG
+      - name: Validate annotated SemVer tag, main ancestry, CMake version, and CHANGELOG
         env:
           IS_TAG: ${{ github.ref_type == 'tag' }}
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
@@ -48,6 +47,12 @@ jobs:
           if not is_tag:
               print(f"Dry-run dispatch tag OK: {tag}")
               sys.exit(0)
+
+          # Release tags must be annotated (`git tag -a`, docs/Versioning.md).
+          obj_type = subprocess.check_output(["git", "cat-file", "-t", f"refs/tags/{tag}"]).decode("utf-8").strip()
+          if obj_type != "tag":
+              print(f"::error::Release tag {tag} must be an annotated tag (git tag -a), found {obj_type!r}")
+              sys.exit(1)
 
           # Release tags must point to a commit on main (docs/Versioning.md).
           rc = subprocess.call(["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"])
@@ -73,7 +78,7 @@ jobs:
 
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
           notes_match = re.search(
-              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]:|\Z)",
               changelog,
               re.MULTILINE | re.DOTALL,
           )
@@ -81,7 +86,7 @@ jobs:
               print(f"::error::Missing or empty section '## [{version}]' in CHANGELOG.md")
               sys.exit(1)
 
-          print(f"Release tag {tag} validated (main ancestry, CMake {cmake_version}, CHANGELOG.md)")
+          print(f"Release tag {tag} validated (annotated tag, main ancestry, CMake {cmake_version}, CHANGELOG.md)")
           PY
 
   package:
@@ -108,8 +113,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          lfs: false
 
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-24.04'
@@ -143,8 +146,19 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
-          & 'C:\msys64\ucrt64\bin\glslc.exe' --version
+          $glslc = 'C:\msys64\ucrt64\bin\glslc.exe'
+          if (-not (Test-Path $glslc)) {
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              try {
+                C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-shaderc
+                break
+              } catch {
+                if ($attempt -eq 3) { throw }
+                Start-Sleep -Seconds 5
+              }
+            }
+          }
+          & $glslc --version
 
       - name: Build & test (Linux)
         if: matrix.os == 'ubuntu-24.04'
@@ -199,7 +213,7 @@ jobs:
             exit 1
           fi
           "$PYTHON" - <<'PY'
-          import os, re, shutil, tarfile, zipfile
+          import gzip, os, re, shutil, tarfile, xml.etree.ElementTree as ET, zipfile
           from pathlib import Path
 
           tag = os.environ["TAG"].strip()
@@ -243,8 +257,6 @@ jobs:
               ("VulkanMemoryAllocator", "vendor/VulkanMemoryAllocator/LICENSE.txt"),
               ("GLFW", "vendor/glfw/LICENSE.md"),
               ("GLM", "vendor/glm/copying.txt"),
-              ("spdlog", "vendor/spdlog/LICENSE"),
-              ("fmt (bundled in spdlog)", "vendor/spdlog/include/spdlog/fmt/bundled/fmt.license.rst"),
               ("stb_image", "vendor/stb/LICENSE"),
           ]
           chunks = ["AdventEngine Third-Party Licenses\n=================================\n"]
@@ -254,7 +266,30 @@ jobs:
                   raise FileNotFoundError(f"Missing required license file for {name}: {rel}")
               text = path.read_text(encoding="utf-8", errors="replace").strip()
               chunks.append(f"\n--- {name} ({rel}) ---\n\n{text}\n")
-          (stage / "THIRD_PARTY_LICENSES.txt").write_text("\n".join(chunks), encoding="utf-8")
+
+          # Bundle MIT copyright notices from GLFW Wayland protocol XMLs compiled on Linux.
+          wayland_dir = root / "vendor" / "glfw" / "deps" / "wayland"
+          wayland_xmls = sorted(wayland_dir.glob("*.xml"))
+          if not wayland_xmls:
+              raise FileNotFoundError(f"Missing GLFW Wayland protocol XML files in {wayland_dir}")
+          for xml_path in wayland_xmls:
+              tree = ET.parse(xml_path)
+              copyright_el = tree.getroot().find("copyright")
+              if copyright_el is not None and copyright_el.text and copyright_el.text.strip():
+                  rel = xml_path.relative_to(root).as_posix()
+                  chunks.append(f"\n--- GLFW Wayland protocol: {xml_path.stem} ({rel}) ---\n\n{copyright_el.text.strip()}\n")
+
+          # Bundle SDL_GameControllerDB zlib notice embedded in GLFW mappings.h.
+          mappings_path = root / "vendor" / "glfw" / "src" / "mappings.h"
+          if mappings_path.is_file():
+              mappings_text = mappings_path.read_text(encoding="utf-8", errors="replace")
+              m = re.search(r"/\*\s*(Simple DirectMedia Layer.*?)\*/", mappings_text, re.DOTALL)
+              if m:
+                  chunks.append(
+                      f"\n--- SDL_GameControllerDB (vendor/glfw/src/mappings.h) ---\n\n{m.group(1).strip()}\n"
+                  )
+
+          (stage / "THIRD_PARTY_LICENSES.txt").write_bytes("\n".join(chunks).replace("\r\n", "\n").encode("utf-8"))
 
           def _normalize_tarinfo(info: tarfile.TarInfo) -> tarfile.TarInfo:
               info.uid = 0
@@ -267,10 +302,13 @@ jobs:
           out_dir = root / "dist"
           if archive_kind == "tar.gz":
               archive_path = out_dir / f"{pkg_name}.tar.gz"
-              with tarfile.open(archive_path, "w:gz") as tf:
-                  for item in sorted(stage.rglob("*")):
-                      arcname = (Path(pkg_name) / item.relative_to(stage)).as_posix()
-                      tf.add(item, arcname=arcname, recursive=False, filter=_normalize_tarinfo)
+              # Set gzip filename="" and mtime=0 for truly deterministic .tar.gz archives.
+              with open(archive_path, "wb") as raw:
+                  with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+                      with tarfile.open(fileobj=gz, mode="w") as tf:
+                          for item in sorted(stage.rglob("*")):
+                              arcname = (Path(pkg_name) / item.relative_to(stage)).as_posix()
+                              tf.add(item, arcname=arcname, recursive=False, filter=_normalize_tarinfo)
           else:
               archive_path = out_dir / f"{pkg_name}.zip"
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -299,8 +337,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          lfs: false
 
       - name: Download packaged archives
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -320,7 +356,7 @@ jobs:
           version = tag[1:] if tag.startswith("v") else tag
           text = Path("CHANGELOG.md").read_text(encoding="utf-8")
           pattern = re.compile(
-              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]:|\Z)",
               re.MULTILINE | re.DOTALL,
           )
           match = pattern.search(text)

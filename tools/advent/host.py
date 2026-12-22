@@ -59,13 +59,6 @@ _INSTALL: Dict[str, Dict[str, Optional[str]]] = {
 		"macos": "xcode-select --install",
 		"windows": "winget install Git.Git",
 	},
-	"git-lfs": {
-		"arch": "sudo pacman -S git-lfs",
-		"debian": "sudo apt install git-lfs",
-		"fedora": "sudo dnf install git-lfs",
-		"macos": "brew install git-lfs",
-		"windows": "winget install GitHub.GitLFS",
-	},
 	"cmake": {
 		"arch": "sudo pacman -S cmake",
 		"debian": "sudo apt install cmake",

@@ -1,26 +1,27 @@
 # 0005. HTML-документація через Doxygen
 
 - **Статус:** Прийнято
-- **Дата:** 2026-12-12
+- **Дата:** 2026-12-12 *(оновлено: 2026-12-23)*
 
 ## Контекст
 
-Потрібна документація, яку можна відкрити в браузері: пошук, список файлів, класи, згруповані
-за модулями, плюс наші сторінки з `docs/`.
+Потрібна єдина HTML-документація, яка об'єднує довідник публічного C++ API (класи, модулі, діаграми, пошук)
+і проєктні сторінки з `docs/`.
 
 ## Розглянуті варіанти
 
-1. **Doxygen** — читає C++ сам, генерує класи/файли/діаграми, підтримує Markdown-сторінки.
-2. **Sphinx + Breathe** — гарний вигляд, але Python-ланцюжок і reStructuredText.
-3. **MkDocs Material** — найкращий для Markdown, але слабкий для C++ API.
+1. **Doxygen** — напряму парсить C++23, будує групи модулів і діаграми Graphviz, підтримує Markdown-сторінки.
+2. **Sphinx + Breathe** — гнучкий, але потребує Python-стек і reStructuredText.
+3. **MkDocs Material** — зручний для Markdown, але слабкий для C++ API.
 
 ## Рішення
 
-**Doxygen** + тема **doxygen-awesome-css** (сучасний вигляд, темний режим), тема зберігається у `vendor/`.
-Конфігурація — `docs/Doxyfile`.
+**Doxygen (1.9.8+)** + тема **doxygen-awesome-css** (у `vendor/doxygen-awesome-css/`) + Graphviz (`dot`).
+Конфігурація — `docs/Doxyfile`, CMake-інтеграція — `cmake/Docs.cmake`, команда — `./advent docs`.
 
 ## Наслідки
 
-- Коментарі в стилі `///` з тегами `@brief`, `@param`, `@ingroup` (див. [Documentation.md](../Documentation.md)).
-- Класи групуються за модулями через `@defgroup` / `@ingroup`.
-- Далі: CMake-таргет `docs`, публікація на GitHub Pages з CI, попередження Doxygen як помилки в CI.
+- Публічні API в `engine/include/advent/` документуються коментарями `///` з `@brief`, `@param`, `@return`, `@ingroup`
+  (включно зі значеннями `enum class`: `WARN_IF_UNDOC_ENUM_VAL = YES`; див. [Documentation.md](../Documentation.md)).
+- `./advent docs --strict` і CI трактують будь-яке попередження Doxygen як помилку.
+- Гілка `dev` автоматично публікує актуальну HTML-документацію на GitHub Pages через `.github/workflows/docs.yml`.

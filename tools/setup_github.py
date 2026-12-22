@@ -49,7 +49,7 @@ LABELS: List[Dict[str, str]] = [
 ]
 
 
-def _ruleset_payload(name: str, ref: str) -> Dict[str, Any]:
+def _ruleset_payload(name: str, ref: str, *, allowed_merge_methods: List[str]) -> Dict[str, Any]:
 	return {
 		"name": name,
 		"target": "branch",
@@ -78,6 +78,7 @@ def _ruleset_payload(name: str, ref: str) -> Dict[str, Any]:
 					"require_code_owner_review": False,
 					"require_last_push_approval": False,
 					"required_review_thread_resolution": True,
+					"allowed_merge_methods": allowed_merge_methods,
 				},
 			},
 			{
@@ -87,6 +88,32 @@ def _ruleset_payload(name: str, ref: str) -> Dict[str, Any]:
 					"required_status_checks": [{"context": c} for c in REQUIRED_CHECKS],
 				},
 			},
+		],
+	}
+
+
+def _tag_protection_payload() -> Dict[str, Any]:
+	"""Protects SemVer release tags (v*.*.*) against deletion and force-updates (docs/Versioning.md)."""
+	return {
+		"name": "Protect release tags",
+		"target": "tag",
+		"enforcement": "active",
+		"bypass_actors": [
+			{
+				"actor_id": 5,  # Repository Admin
+				"actor_type": "RepositoryRole",
+				"bypass_mode": "always",
+			}
+		],
+		"conditions": {
+			"ref_name": {
+				"include": ["refs/tags/v*.*.*"],
+				"exclude": [],
+			}
+		},
+		"rules": [
+			{"type": "deletion"},
+			{"type": "non_fast_forward"},
 		],
 	}
 
@@ -192,9 +219,10 @@ def configure_rulesets(repo: str, dry_run: bool) -> None:
 	existing_by_name = {item["name"]: item["id"] for item in json.loads(existing_resp.stdout or "[]")}
 
 	desired = [
-		_ruleset_payload("Protect dev", "refs/heads/dev"),
-		_ruleset_payload("Protect main", "refs/heads/main"),
+		_ruleset_payload("Protect dev", "refs/heads/dev", allowed_merge_methods=["squash", "merge"]),
+		_ruleset_payload("Protect main", "refs/heads/main", allowed_merge_methods=["merge"]),
 		_branch_naming_payload(),
+		_tag_protection_payload(),
 	]
 	for payload in desired:
 		name = payload["name"]
@@ -203,7 +231,7 @@ def configure_rulesets(repo: str, dry_run: bool) -> None:
 			_gh_api(f"repos/{repo}/rulesets/{rid}", method="PUT", payload=payload, dry_run=dry_run)
 		else:
 			_gh_api(f"repos/{repo}/rulesets", method="POST", payload=payload, dry_run=dry_run)
-	print("✓ Rulesets активні для dev, main і branch-naming-ruleset")
+	print("✓ Rulesets активні для dev, main, тегів v*.*.* і branch-naming-ruleset")
 
 
 def configure_pages(repo: str, dry_run: bool) -> None:

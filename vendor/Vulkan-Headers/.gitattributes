@@ -1,4 +1,12 @@
+# ~~~
+# Copyright 2018-2023 The Khronos Group Inc.
+# Copyright 2018-2023 Valve Corporation
+# Copyright 2018-2023 LunarG, Inc.
+#
+# SPDX-License-Identifier: Apache-2.0
+# ~~~
+
 # ADVENT PATCH: upstream sets "* text=auto" and "*.cpp/*.h text", overriding root
 # "vendor/** -text -eol" and converting line endings on Windows with core.autocrlf=true.
-# Intended meaning: keep vendored files byte-for-byte identical to upstream (ADR 0011).
+# Intended meaning: keep vendored files byte-for-byte identical to upstream (ADR 0001).
 * -text -eol

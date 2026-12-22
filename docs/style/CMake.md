@@ -34,7 +34,7 @@ endif()
 
 | Що | Правило | Приклад |
 |---|---|---|
-| Цілі | `advent_` + `snake_case` | `advent_engine`, `advent_sandbox`, `advent_tests` |
+| Цілі | `advent_` + `snake_case` (виняток: top-level ціль `docs`) | `advent_engine`, `advent_sandbox`, `advent_tests` |
 | Аліаси цілей (для підключення) | `Advent::` + `PascalCase` | `Advent::Engine` |
 | Опції (`option`) і кеш-змінні | `ADVENT_` + `UPPER_CASE` | `ADVENT_BUILD_TESTS`, `ADVENT_SANITIZERS` |
 | Власні функції та макроси | `advent_` + `snake_case` | `advent_add_shaders()` |

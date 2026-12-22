@@ -106,15 +106,31 @@ ipch/
 *.xcodeproj/
 *.xcworkspace/
 DerivedData/
+xcuserdata/
+*.xcuserstate
+*.dSYM/
 
 # ---------- Runtime / engine generated ----------
 imgui.ini
 *.log
+asan.log.*
+lsan.log.*
+ubsan.log.*
+tsan.log.*
 logs/
 saves/
 screenshots/
 crash_dumps/
 *.dmp
+# Coverage & profiler outputs
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+*.tracy
+*.perfetto-trace
+perf.data*
 # Linux core dumps (only in the repo root, so the engine "core" module is not ignored)
 /core
 core.[0-9]*
