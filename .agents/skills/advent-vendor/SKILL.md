@@ -10,7 +10,7 @@ description: >-
 
 Read before acting:
 - `vendor/README.md` (library registry, versions, `ADVENT PATCH` log, subtree commands)
-- `docs/decisions/0001-vendor-sources.md` and `docs/decisions/0011-vendor-full-libraries.md`
+- `docs/decisions/0001-vendor-sources.md`
 - `docs/Libraries.md` and `THIRD_PARTY_LICENSES.md`
 - `docs/GitWorkflow.md`
 
@@ -19,7 +19,7 @@ Read before acting:
 1. **Add or update upstream byte-for-byte:**
    - Full libraries: `git subtree add --squash --prefix=vendor/<lib> <url> <tag>` (or `git subtree pull --squash ...`).
    - Single-header libraries (e.g., `doctest`, `stb`): copy header + upstream `LICENSE` into `vendor/<lib>/`.
-   - Never delete upstream docs/tests/examples from subtree repos (ADR 0011) and never change line endings (`vendor/** -text -eol` in `.gitattributes`).
+   - Never delete upstream docs/tests/examples from subtree repos (ADR 0001) and never change line endings (`vendor/** -text -eol` in `.gitattributes`).
    - Check new/updated subtrees for upstream `.gitattributes` rules that override `vendor/** -text -eol` or nested `AGENTS.md`/`CLAUDE.md`/`.cursorrules` files that conflict with AdventEngine rules.
    - Keep `Vulkan-Headers` and `volk` strictly on the same Vulkan SDK tag.
 2. **Wire in `cmake/Dependencies.cmake`:**

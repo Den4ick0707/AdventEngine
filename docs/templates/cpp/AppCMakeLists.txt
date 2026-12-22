@@ -1,0 +1,10 @@
+# Sample application template: place under apps/<name>/CMakeLists.txt
+# and connect in root CMakeLists.txt inside `if(ADVENT_BUILD_APPS)`.
+add_executable(advent_example src/Main.cpp)
+advent_target_defaults(advent_example)
+target_link_libraries(advent_example PRIVATE Advent::Engine)
+add_dependencies(advent_example advent_shaders)
+set_target_properties(
+	advent_example PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" XCODE_SCHEME_WORKING_DIRECTORY
+																					"${PROJECT_SOURCE_DIR}"
+)

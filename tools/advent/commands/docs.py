@@ -63,8 +63,8 @@ def _prepare_doxyfile(strict: bool) -> Path:
 
 	if not proc.dry_run:
 		version_hpp.parent.mkdir(parents=True, exist_ok=True)
-		version_hpp.write_text(rendered_version, encoding="utf-8")
-		doxyfile.write_text(base_doxy + "\n".join(overrides) + "\n", encoding="utf-8")
+		proc.write_utf8_lf(version_hpp, rendered_version)
+		proc.write_utf8_lf(doxyfile, base_doxy + "\n".join(overrides) + "\n")
 	return doxyfile
 
 
@@ -121,7 +121,7 @@ def add_arguments(parser) -> None:
 def register(subparsers, common) -> None:
 	parser = add_command(
 		subparsers, common, "docs",
-		help="згенерувати HTML-документацію (те саме, що build docs)",
+		help="згенерувати HTML-документацію (Doxygen)",
 		description="Генерує документацію Doxygen у build/docs/: класи, файли, модулі та сторінки з docs/.",
 		epilog="приклади:\n"
 		       "  ./advent docs              згенерувати\n"

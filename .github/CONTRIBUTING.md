@@ -8,7 +8,7 @@
 ./advent setup          # Windows: .\advent setup
 ```
 
-Команда вмикає git-хуки (форматування, перевірка комітів), шаблон коміту `.gitmessage` і Git LFS,
+Команда вмикає git-хуки (форматування, перевірка комітів) і шаблон коміту `.gitmessage`,
 а також показує, яких інструментів бракує. Деталі та встановлення — [Tooling.md](../docs/Tooling.md).
 
 ## Процес
@@ -30,4 +30,5 @@
 | Pull request | `.github/pull_request_template.md` | GitHub підставляє сам |
 | Issue: баг, можливість, задача, ADR | `.github/ISSUE_TEMPLATE/` | Форма при створенні issue |
 | Рішення (ADR) | `docs/decisions/0000-template.md` | `./advent new adr "Назва"` |
-| Клас / модуль / шейдер / застосунок / документ | `tools/advent/templates/`, `docs/templates/` | `./advent new module\|class\|shader\|app\|adr\|spec\|doc\|credits` |
+| Документ (ADR, spec, doc, credits) | `docs/templates/`, `docs/decisions/0000-template.md` | `./advent new adr\|spec\|doc\|credits` |
+| C++ / GLSL / CMake (вручну) | `docs/templates/cpp/` | Копіювання еталонного шаблону |

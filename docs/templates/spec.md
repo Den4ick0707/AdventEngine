@@ -17,7 +17,7 @@
 
 - Який модуль (`advent::<модуль>`) володіє API.
 - Що відкрито в `engine/include/advent/`, а що лишається `PRIVATE` у `engine/src/`.
-- Контракт помилок (`std::expected<T, Error>`, `ADVENT_ASSERT`, без `throw`).
+- Контракт помилок (`std::expected<T, advent::core::Error>`, `ADVENT_ASSERT`, без `throw`).
 
 ## Володіння пам'яттю і потокобезпека
 

@@ -55,15 +55,16 @@ dev ──●──────────●───────────�
 ```
 feat(renderer): add swapchain recreation on window resize
 fix(platform): prevent crash when monitor is disconnected
-vendor(glfw): update to 3.4
-vendor(spdlog): ADVENT PATCH — disable default stdout sink
+vendor(glfw): update to 3.5.1
+vendor(vulkan-headers): ADVENT PATCH restore upstream Apache-2.0 header
 docs(style): describe include order
 ```
 
 Правила:
 - **Один коміт — одна логічна зміна.** Форматування, рефакторинг і нова фіча — окремими комітами.
 - **Зміни в `vendor/` — окремими комітами** від нашого коду (див. [ADR 0001](decisions/0001-vendor-sources.md)).
-- **Жодних трейлерів `Co-Authored-By:` або AI-атрибуції у комітах** — список авторів ведеться в `AUTHORS.md`; хук `commit-msg` і CI автоматично блокують `Co-Authored-By:` та футери на кшталт `Generated with Claude Code`.
+- **Жодних трейлерів `Co-Authored-By:` або AI-атрибуції у комітах чи описах PR** — список авторів ведеться в `AUTHORS.md`; хук `commit-msg`, `ci.yml` і `pr-title.yml` автоматично блокують `Co-Authored-By:`, `Assisted-by:`, `Generated with/by ...` та URL сесій `claude.ai/code/`.
+- **Зміни, що ламають API у Squash-PR**, обов'язково позначаємо `!` у заголовку PR (наприклад, `feat(core)!: ...`), бо GitHub налаштований на `squash_merge_commit_message: BLANK` і тіло PR не копіюється в історію `dev`.
 - Не комітити згенеровані файли, збірку, `compile_commands.json`, особисті налаштування IDE.
 
 ### Шаблон коміту
@@ -102,9 +103,9 @@ docs(style): describe include order
 
 ## Захист гілок (GitHub Rulesets)
 
-Settings → Rules → Rulesets для `main`, `dev` і `branch-naming-ruleset` (налаштовується автоматично через `tools/setup_github.py`):
-- заборонити прямий push, force-push і видалення гілок;
+Settings → Rules → Rulesets для `main`, `dev`, `Protect release tags` (`v*.*.*`) і `branch-naming-ruleset` (налаштовується автоматично через `tools/setup_github.py`):
+- заборонити прямий push, force-push і видалення захищених гілок та релізних тегів `v*.*.*`;
 - вимагати проходження всіх обов'язкових перевірок CI (`PR Title`, `Checks (Format, Docs, CLI)`, `Linux (GCC)`, `Linux (Clang + Tidy)`, `macOS (Apple Silicon)`, `Windows (MSVC)`);
 - дозволяти лише назви гілок `dev`, `main`, `feature/*`, `fix/*`, `docs/*`, `chore/*` і `dependabot/**`;
-- для `dev` — вимагати 1 approve (із правом bypass для адміністратора в екстрених випадках);
-- для `main` — PR із `dev` (реліз) або hotfix PR `fix/*` від `main` із подальшим зворотним merge `main` → `dev` (див. [Versioning.md](Versioning.md)).
+- для **`dev` і `main`** діє спільний ruleset: 1 approve, скидання застарілих рев'ю при push, закриття всіх review-тредів (із правом bypass для адміністратора в екстрених випадках);
+- для `dev` дозволено `Squash` і `Merge commit`; для `main` ruleset примусово дозволяє **лише `Merge commit`** (релізні PR із `dev` або hotfix PR `fix/*` від `main` із подальшим зворотним merge `main` → `dev`, див. [Versioning.md](Versioning.md)).

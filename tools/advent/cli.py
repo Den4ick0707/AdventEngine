@@ -27,7 +27,7 @@ _original_gettext = argparse._  # type: ignore[attr-defined]
 argparse._ = lambda text: _ARGPARSE_UK.get(text, _original_gettext(text))  # type: ignore[attr-defined]
 
 DESCRIPTION = """\
-AdventEngine — інструмент розробника: збірка, перевірки, генерація коду, документація.
+AdventEngine — інструмент розробника: збірка, перевірки, документація.
 Однаково працює на Linux, macOS і Windows. Документація: docs/Cli.md"""
 
 EPILOG = """\
@@ -38,8 +38,8 @@ EPILOG = """\
   ./advent run                      зібрати й запустити sandbox
   ./advent test                     тести
   ./advent check                    повна перед-PR перевірка (як у CI)
-  ./advent build docs --open        документація
-  ./advent new class renderer/VulkanDevice
+  ./advent docs --open              документація
+  ./advent new spec "Модуль core"   нова специфікація в docs/design/
   ./advent <команда> --help         довідка по команді"""
 
 
@@ -111,16 +111,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: List[str]) -> int:
 	prev_color = ui._color_override
+	prev_dry_run = proc.dry_run
+	prev_verbose = proc.verbose
 	try:
-		if "--no-color" in argv:
-			ui.set_color(False)
-		parser = build_parser()
-		# Only ./advent run forwards arguments after "--" verbatim; other commands keep "--" for argparse.
+		# Split `./advent run -- <app-args>` before checking --no-color so app flags aren't hijacked.
 		passthrough: List[str] = []
-		if "--" in argv and _find_subcommand(argv) == "run":
-			split = argv.index("--")
-			argv, passthrough = argv[:split], argv[split + 1 :]
-		args = parser.parse_args(argv)
+		parse_argv = list(argv)
+		if "--" in parse_argv and _find_subcommand(parse_argv) == "run":
+			split = parse_argv.index("--")
+			parse_argv, passthrough = parse_argv[:split], parse_argv[split + 1 :]
+		if "--no-color" in parse_argv:
+			ui.set_color(False)
+
+		parser = build_parser()
+		args = parser.parse_args(parse_argv)
 		args.passthrough = passthrough
 
 		proc.dry_run = getattr(args, "dry_run", False)
@@ -142,6 +146,8 @@ def main(argv: List[str]) -> int:
 			return 130
 	finally:
 		ui.set_color(prev_color)
+		proc.dry_run = prev_dry_run
+		proc.verbose = prev_verbose
 
 
 def add_command(subparsers, common, name: str, help: Optional[str], description: str = "", epilog: str = "", **kwargs):

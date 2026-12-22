@@ -39,7 +39,13 @@ def _resolve_input_files(raw_paths: List[str]) -> List[str]:
 	seen = set()
 	resolved: List[str] = []
 	for raw in raw_paths:
-		candidate = Path(raw).resolve()
+		raw_p = Path(raw)
+		if raw_p.is_absolute():
+			candidate = raw_p.resolve()
+		elif (Path.cwd() / raw_p).exists():
+			candidate = (Path.cwd() / raw_p).resolve()
+		else:
+			candidate = (proc.ROOT / raw_p).resolve()
 		if not candidate.exists():
 			raise ui.AdventError(f"файл або папка не знайдено: {raw}")
 		try:

@@ -66,7 +66,7 @@ cmake --list-presets              # пресети, доступні на цій
 | `advent_engine` (`Advent::Engine`) | `engine` | Бібліотека рушія | `build/<пресет>/lib/` |
 | `advent_sandbox` | `sandbox` | Застосунок для експериментів | `build/<пресет>/bin/advent_sandbox` |
 | `advent_tests` | `tests` | Юніт-тести (doctest) | `build/<пресет>/bin/advent_tests` |
-| `advent_shaders` | `shaders` | GLSL → SPIR-V з `engine_resource/shaders/` | `build/<пресет>/shaders/<відносний-шлях>.spv` |
+| `advent_shaders` | `shaders` | GLSL → SPIR-V з `engine_resource/shaders/` | `build/<пресет>/shaders/<відносний-шлях>.spv` (для Xcode/VS: `shaders/<Config>/...`) |
 | `docs` | — (`./advent docs`) | HTML-документація Doxygen | `build/docs/index.html` |
 
 Згенеровані файли (наприклад, `advent/core/Version.hpp` з версією з `CMakeLists.txt`) — у
@@ -76,7 +76,8 @@ cmake --list-presets              # пресети, доступні на цій
 
 | Опція | За замовчуванням | Що робить |
 |---|---|---|
-| `ADVENT_BUILD_SANDBOX` | `ON` (top-level) | Збирати sandbox |
+| `ADVENT_BUILD_APPS` | `ON` (top-level) | Збирати приклади в `apps/` |
+| `ADVENT_BUILD_SANDBOX` | `ON` (top-level) | Збирати sandbox (разом із `ADVENT_BUILD_APPS`) |
 | `ADVENT_BUILD_TESTS` | `ON` (top-level) | Збирати тести |
 | `ADVENT_COMPILE_SHADERS` | `ON` | Компілювати шейдери (потрібен `glslc`; якщо його немає — попередження, без помилки) |
 | `ADVENT_REQUIRE_SHADERS` | `OFF` | Завершити конфігурацію помилкою, якщо `glslc` не знайдено (увімкнено в `ci.yml` і `release.yml`, не в локальних `*-release` пресетах) |
@@ -101,7 +102,7 @@ GLFW збирається з підтримкою і Wayland, і X11 — пот�
 ### macOS
 - Компілятор — Apple Clang з Xcode або Command Line Tools (`xcode-select --install`).
 - Для пресетів macOS зафіксовано `CMAKE_OSX_DEPLOYMENT_TARGET=14.0` (під повну підтримку C++23 `std::expected`).
-- Для **запуску** Vulkan потрібен Vulkan loader і MoltenVK: `brew install vulkan-loader molten-vk` (або LunarG Vulkan SDK). Для збірки — не потрібен.
+- Для **запуску** Vulkan потрібен Vulkan loader і MoltenVK: `brew install vulkan-loader molten-vk` (або LunarG Vulkan SDK; на Apple Silicon CMake додає `/opt/homebrew/lib` у `BUILD_RPATH` виконуваних файлів). Для збірки — не потрібен.
 - Розробка в Xcode: `./advent ide xcode` генерує і відкриває `build/macos-xcode/AdventEngine.xcodeproj`.
 - Релізи для macOS — лише **arm64** (Apple Silicon).
 

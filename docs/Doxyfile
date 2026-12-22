@@ -23,11 +23,14 @@ INPUT                  = README.md \
                          docs \
                          CHANGELOG.md \
                          vendor/README.md
-FILE_PATTERNS          = *.hpp *.md
+FILE_PATTERNS          = *.hpp *.inl *.md
 RECURSIVE              = YES
 EXCLUDE                = docs/templates \
-                         docs/.obsidian
+                         docs/.obsidian \
+                         docs/decisions/0000-template.md
 EXCLUDE_PATTERNS       = */vendor/*/*
+EXCLUDE_SYMBOLS        = *::detail \
+                         *::detail::*
 INPUT_ENCODING         = UTF-8
 USE_MDFILE_AS_MAINPAGE = ./README.md
 MARKDOWN_SUPPORT       = YES
@@ -68,6 +71,7 @@ MACRO_EXPANSION        = NO
 QUIET                  = YES
 WARNINGS               = YES
 WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_UNDOC_ENUM_VAL = YES
 WARN_IF_DOC_ERROR      = YES
 WARN_IF_INCOMPLETE_DOC = YES
 WARN_NO_PARAMDOC       = YES

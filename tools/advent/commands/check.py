@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import sys
+from pathlib import Path
 
 from advent import checks, host, presets, proc, ui
 from advent.cli import add_command
@@ -12,7 +14,7 @@ from advent.commands import lint as lint_cmd
 
 
 def _run_guards() -> int:
-	ui.step("перевірка правил репозиторію (LFS, ресурси, межі API, посилання)")
+	ui.step("перевірка правил репозиторію (розмір файлів, ресурси, межі API, посилання, SSOT)")
 	errors = checks.run_all_guards(proc.ROOT)
 	if errors:
 		for err in errors:
@@ -23,13 +25,29 @@ def _run_guards() -> int:
 	return 0
 
 
+def _check_python_syntax(tools_dir: Path) -> int:
+	"""Parses all Python files in tools/ in memory (never creates __pycache__/.pyc files)."""
+	py_files = sorted(
+		p for p in tools_dir.rglob("*.py")
+		if "__pycache__" not in p.parts
+	)
+	failed = 0
+	for path in py_files:
+		try:
+			source = path.read_text(encoding="utf-8")
+			ast.parse(source, filename=str(path))
+		except (OSError, SyntaxError) as exc:
+			ui.error(f"{path.relative_to(proc.ROOT)}: синтаксична помилка Python: {exc}")
+			failed += 1
+	if failed:
+		return 1
+	ui.ok(f"синтаксис Python коректний ({len(py_files)} файлів)")
+	return 0
+
+
 def _run_cli_tests() -> int:
-	ui.step("перевірка синтаксису tools/ (compileall)")
-	if proc.run(
-		[sys.executable, "-B", "-m", "compileall", "-q", "tools"],
-		check=False,
-		mutating=False,
-	) != 0:
+	ui.step("перевірка синтаксису tools/ (у пам'яті)")
+	if _check_python_syntax(proc.ROOT / "tools") != 0:
 		return 1
 	ui.step("тести інструмента ./advent (unittest)")
 	return proc.run(
@@ -84,21 +102,26 @@ def run(args) -> int:
 		if proc.run(["ctest", "--preset", san_preset, "--label-exclude", "gpu"], check=False) != 0:
 			return 1
 
+	skip_lint_windows = host.current_platform() == "windows" and args.compiler in (None, "msvc")
 	if not args.quick and not args.no_lint:
-		print()
-		ui.header("Статичний аналіз (clang-tidy)")
-		if lint_cmd.run(_make_ns(
-			files=[],
-			all=True,
-			branch=None,
-			fix=False,
-			warnings_as_errors=True,
-			config=args.config,
-			compiler=args.compiler,
-			sanitize=False,
-			fresh=False,
-		)) != 0:
-			return 1
+		if skip_lint_windows:
+			print()
+			ui.warn("clang-tidy на Windows MSVC пропущено (перевіряється в CI на Linux Clang)")
+		else:
+			print()
+			ui.header("Статичний аналіз (clang-tidy)")
+			if lint_cmd.run(_make_ns(
+				files=[],
+				all=True,
+				branch=None,
+				fix=False,
+				warnings_as_errors=True,
+				config=args.config,
+				compiler=args.compiler,
+				sanitize=False,
+				fresh=False,
+			)) != 0:
+				return 1
 
 	if not args.no_docs:
 		print()
@@ -117,8 +140,8 @@ def register(subparsers, common) -> None:
 		help="повна перевірка проєкту перед PR (формат, guards, тести, lint, docs)",
 		description="Запускає локальний перед-PR набір перевірок:\n"
 		            "  1. ./advent format --check\n"
-		            "  2. guards (LFS-вказівники, заборонені вихідники, snake_case, межі engine/, Markdown)\n"
-		            "  3. тести tools/tests/\n"
+		            "  2. guards (ліміт 5 МБ, заборонені вихідники, snake_case, межі engine/, Markdown, SSOT)\n"
+		            "  3. синтаксис і тести tools/tests/\n"
 		            "  4. збірка з -DADVENT_WARNINGS_AS_ERRORS=ON і тести (+ ASan/UBSan)\n"
 		            "  5. ./advent lint --all --warnings-as-errors\n"
 		            "  6. ./advent docs --strict",
@@ -127,7 +150,7 @@ def register(subparsers, common) -> None:
 		       "  ./advent check --quick         без санітайзерів і clang-tidy\n"
 		       "  ./advent check --guards-only   лише guards-перевірки (для CI)",
 	)
-	parser.add_argument("--guards-only", action="store_true", help="лише перевірки правил репозиторію (LFS, API, лінки)")
+	parser.add_argument("--guards-only", action="store_true", help="лише перевірки правил репозиторію (розмір, API, лінки, SSOT)")
 	parser.add_argument("--quick", action="store_true", help="пропустити санітайзери і clang-tidy")
 	parser.add_argument("--no-build", action="store_true", help="не збирати C++ і не запускати тести")
 	parser.add_argument("--no-sanitize", action="store_true", help="пропустити ASan + UBSan")

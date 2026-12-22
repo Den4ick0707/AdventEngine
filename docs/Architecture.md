@@ -15,32 +15,39 @@ AdventEngine/
 ├── apps/
 │   └── sandbox/                   ← застосунки для експериментів та перевірки систем рушія
 ├── tests/<модуль>/                ← юніт-тести (структура як у engine/src)
-├── engine_resource/               ← шейдери, текстури, моделі, шрифти, звуки (Git LFS)
-├── cmake/                         ← модулі CMake: попередження, санітайзери, шейдери, docs, залежності
+├── engine_resource/               ← шейдери й дрібні ресурси рушія (≤ 5 МБ; важкі — поза Git, ADR 0007)
+├── cmake/
+│   └── templates/                 ← шаблони згенерованих CMake-файлів (Version.hpp.in, GitCommit.cpp.in)
 ├── vendor/                        ← сторонні бібліотеки (вихідний код)
-├── tools/advent/                  ← командний рядок ./advent
-└── docs/                          ← документація
+├── tools/
+│   ├── advent/                    ← командний рядок ./advent
+│   ├── tests/                     ← юніт-тести CLI та guard-перевірок
+│   └── setup_github.py            ← ідемпотентне налаштування GitHub Rulesets, міток і Pages
+├── .agents/                       ← проєктні та ізольовані зовнішні ШІ-скіли (симлінк .claude/skills)
+├── .githooks/                     ← тонкі обгортки git-хуків
+├── .github/                       ← workflows CI/docs/release та шаблони PR/Issues
+└── docs/                          ← документація та еталонні шаблони (docs/templates/cpp/)
 ```
 
 ## Цілі збірки
 
 ```
 advent_sandbox ─┐
-                ├──► Advent::Engine ──► GLM, spdlog*                              (PUBLIC)
+                ├──► Advent::Engine ──► GLM                                        (PUBLIC)
 advent_tests ───┘          │
                            └──────────► Vulkan-Headers, volk, VMA, GLFW, stb_image (PRIVATE)
 ```
 
-- `PUBLIC` — лише бібліотеки, типи яких використовуються в публічному API рушія.
-  (`*` `spdlog` тимчасово `PUBLIC`, поки в модулі `core` не з'явиться власна обгортка `ADVENT_LOG_*` — після цього він також стане `PRIVATE`).
-- `PRIVATE` — деталі реалізації: `Vulkan`, `volk`, `VMA`, `GLFW` і `stb_image` не виходять за межі рушія ([Libraries.md](Libraries.md)). Ігри не бачать сирих заголовків бекендів й не витрачають час на їх компіляцію.
+- `PUBLIC` — лише бібліотеки, типи яких використовуються в публічному API рушія (`glm::glm`).
+- `PRIVATE` — деталі реалізації: `Vulkan`, `volk`, `VMA`, `GLFW` і `stb_image` (`Advent::StbImage`) не виходять за межі рушія ([Libraries.md](Libraries.md)). Ігри не бачать сирих заголовків бекендів й не витрачають час на їх компіляцію.
+- `advent_shaders` — компілює GLSL 460 із `engine_resource/shaders/` у SPIR-V (`ADVENT_SHADER_OUTPUT_DIR`) і підключена як залежність `advent_engine`.
 
 ## Модулі
 
 | Модуль | Простір імен | Група Doxygen | Що містить | Стан |
 |---|---|---|---|---|
-| `core` | `advent::core` | `Core` | Версія та інформація про збірку; далі — логування, assert-и, `advent::core::Error`, базові типи, час, типізована система подій | каркас |
+| `core` | `advent::core` | `Core` | Версія та інформація про збірку; далі — власна система логування, assert-и, помилки, базові типи, час, типізована система подій | каркас |
 | `platform` | `advent::platform` | `Platform` | Вікно, ввід (публікує події через `core`), файлова система | заплановано |
 | `renderer` | `advent::renderer` | `Renderer` | Усе, що стосується Vulkan 1.3+ / MoltenVK | заплановано |
 
-Новий модуль: `./advent new module <назва>` → рядок у цій таблиці.
+Новий модуль створюємо вручну за еталоном `docs/templates/cpp/Module.hpp` і додаємо рядок у цю таблицю.

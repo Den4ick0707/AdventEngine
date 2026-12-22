@@ -11,7 +11,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 from advent import host, proc, ui
 from advent.proc import ROOT
@@ -25,14 +25,25 @@ BUILD_ROOT = ROOT / "build"
 DOCS_DIR = BUILD_ROOT / "docs"
 PRESETS_FILE = ROOT / "CMakePresets.json"
 
-# ./advent target name -> CMake target name.
-TARGETS = {
+# ./advent target name -> CMake target name (base targets; apps/* are added dynamically).
+TARGETS: Dict[str, Optional[str]] = {
 	"all": None,
 	"engine": "advent_engine",
 	"sandbox": "advent_sandbox",
 	"tests": "advent_tests",
 	"shaders": "advent_shaders",
 }
+
+
+def build_targets() -> Dict[str, Optional[str]]:
+	"""Returns ./advent build -t choices, merging discovered apps/*/CMakeLists.txt targets."""
+	merged: Dict[str, Optional[str]] = dict(TARGETS)
+	apps_dir = ROOT / "apps"
+	if apps_dir.is_dir():
+		for child in sorted(apps_dir.iterdir()):
+			if child.is_dir() and (child / "CMakeLists.txt").is_file():
+				merged.setdefault(child.name, f"advent_{child.name}")
+	return merged
 
 
 def preset_name(config: str = "debug", compiler: Optional[str] = None, sanitize: bool = False) -> str:
@@ -120,9 +131,9 @@ def ensure_msvc_environment() -> None:
 		)
 	vcvars = Path(install.strip()) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
 	ui.step("завантажую середовище MSVC (vcvars64)")
-	# Invoke cmd.exe directly so this also works under MSYS2/Cygwin Python.
+	# Use /d /s /c + chcp 65001 so quoted paths with spaces and non-ASCII env vars stay UTF-8 clean.
 	result = subprocess.run(
-		["cmd.exe", "/c", f'call "{vcvars}" >nul && set'],
+		["cmd.exe", "/d", "/s", "/c", f'chcp 65001 >nul && call "{vcvars}" >nul && set'],
 		capture_output=True,
 		text=True,
 		encoding="utf-8",
@@ -270,4 +281,4 @@ def add_build_options(parser, targets: bool = True) -> None:
 	                    help="debug із AddressSanitizer і UndefinedBehaviorSanitizer (Linux, macOS)")
 	parser.add_argument("--fresh", action="store_true", help="переконфігурувати CMake з нуля")
 	if targets:
-		parser.add_argument("-t", "--target", choices=tuple(TARGETS), default="all", help="ціль збірки (all)")
+		parser.add_argument("-t", "--target", choices=tuple(build_targets()), default="all", help="ціль збірки (all)")

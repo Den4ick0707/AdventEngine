@@ -4,20 +4,25 @@
 # Шаблон коміту AdventEngine. Рядки з # не потрапляють у коміт.
 # Повні правила: docs/GitWorkflow.md
 #
-# Перший рядок (англійською, до ~72 символів):
-#   <тип>(<модуль>): <що зроблено, з малої літери, без крапки>
+# Перший рядок (англійською, бажано до 72 символів, жорсткий ліміт 100):
+#   <тип>[(<модуль>)][!]: <що зроблено, з малої літери (крім ADVENT PATCH), без крапки>
 #
 # Типи:    feat | fix | refactor | perf | test | docs | build | ci | vendor | chore
-# Модулі:  core | platform | renderer | sandbox | tests | tools | ci | docs | build | release | <бібліотека для vendor>
+# Модулі:  core | platform | renderer | sandbox | tests | tools | ci | docs | build | release
+#          або назва бібліотеки в нижньому регістрі для vendor (напр., vulkan-headers)
 #
 # Приклади:
 #   feat(renderer): add swapchain recreation on window resize
 #   fix(platform): prevent crash when monitor is disconnected
-#   vendor(glfw): update to 3.4
+#   feat(core)!: change Error API signature
+#   vendor(glfw): update to 3.5.1
+#   vendor(vulkan-headers): ADVENT PATCH restore upstream Apache-2.0 header
 #
 # Порожній рядок, далі (необов'язково) — ЧОМУ і ЯК, рядки до 100 символів.
 #
 # Наприкінці (необов'язково):
 #   Closes #12              — закриває issue
-#   BREAKING CHANGE: ...    — ламає публічний API рушія
+#   BREAKING CHANGE: ...    — ламає публічний API (для Squash-PR також додавай ! у заголовок)
+#
+# ЗАБОРОНЕНО: трейлери Co-Authored-By: та будь-яка AI-атрибуція (авторство — в AUTHORS.md).
 # ─────────────────────────────────────────────────────────────────────────────

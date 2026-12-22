@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Den4ick0707/AdventEngine/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Den4ick0707/AdventEngine/actions/workflows/ci.yml)
 [![Docs](https://github.com/Den4ick0707/AdventEngine/actions/workflows/docs.yml/badge.svg?branch=dev)](https://den4ick0707.github.io/AdventEngine/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Den4ick0707/AdventEngine/blob/dev/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Den4ick0707/AdventEngine/blob/main/LICENSE)
 
 Кросплатформний ігровий рушій на **C++23** і **Vulkan** для Linux, macOS та Windows.
 
@@ -13,7 +13,7 @@
 ```bash
 git clone git@github.com:Den4ick0707/AdventEngine.git
 cd AdventEngine
-./advent setup      # один раз: git-хуки, шаблон коміту, Git LFS, перевірка інструментів
+./advent setup      # один раз: git-хуки, шаблон коміту, перевірка інструментів
 ./advent doctor     # повна діагностика інструментів, git і Vulkan
 ./advent build      # зібрати рушій, sandbox і тести (debug)
 ./advent run        # запустити sandbox
@@ -45,4 +45,4 @@ cd AdventEngine
 
 ## Ліцензія
 
-Поширюється за ліцензією [MIT](https://github.com/Den4ick0707/AdventEngine/blob/dev/LICENSE). Ліцензії сторонніх бібліотек — у [THIRD_PARTY_LICENSES.md](https://github.com/Den4ick0707/AdventEngine/blob/dev/THIRD_PARTY_LICENSES.md), реєстр версій і правок — у [vendor/README.md](vendor/README.md).
+Поширюється за ліцензією [MIT](https://github.com/Den4ick0707/AdventEngine/blob/main/LICENSE). Ліцензії сторонніх бібліотек — у `THIRD_PARTY_LICENSES.md`, реєстр версій і правок — у [vendor/README.md](vendor/README.md).

@@ -18,7 +18,7 @@
 
 - Під'єднана як **`PRIVATE`** деталь реалізації рендерера.
 - Уся пам'ять GPU (буфери, зображення) — через VMA, не через `vkAllocateMemory` напряму.
-- Реалізація компілюється **в одному** `.cpp` рушія: `#define VMA_IMPLEMENTATION` перед `#include <vk_mem_alloc.h>`.
+- Реалізація компілюється **в одному** `.cpp` рушія: `#define VMA_IMPLEMENTATION` перед `#include <vk_mem_alloc.h>` (або через `set_source_files_properties(... COMPILE_DEFINITIONS ...)`).
 - Оскільки функції Vulkan дає volk: `VMA_STATIC_VULKAN_FUNCTIONS 0`, `VMA_DYNAMIC_VULKAN_FUNCTIONS 1`,
   а у `VmaAllocatorCreateInfo` передавати `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr`.
 
@@ -32,25 +32,20 @@
 
 ## GLM
 
+- Під'єднана як **`PUBLIC`**: типи `glm::vec*`, `glm::mat*`, `glm::quat` входять до публічного API.
 - `Advent::Engine` визначає `GLM_FORCE_DEPTH_ZERO_TO_ONE` (діапазон глибини Vulkan — [0, 1]) і
   `GLM_FORCE_RADIANS` (кути — лише в радіанах). Не перевизначати.
 - Структури, що йдуть у шейдери, — з урахуванням вирівнювання `std140`/`std430` ([Shaders.md](style/Shaders.md)).
 
-## spdlog
-
-- У коді рушія логування — через макроси рушія `ADVENT_LOG_*` (з'являться в модулі `core`), а не
-  `spdlog::` напряму: так можна змінити бекенд, рівні й формат в одному місці.
-- Форматування рядків — синтаксис `{}` (fmt, вбудований у spdlog).
-
 ## doctest
 
-- Лише в `tests/`. Точка входу — `tests/Main.cpp`; правила — [Tests.md](style/Tests.md).
+- Лише в `tests/` (ціль `Advent::doctest`, створюється лише при `ADVENT_BUILD_TESTS=ON`). Точка входу — `tests/Main.cpp`; правила — [Tests.md](style/Tests.md).
 
 ## stb_image
 
-- Під'єднана як **`PRIVATE`** деталь реалізації (`stb_*.h` заборонені в `engine/include/advent/`).
+- Під'єднана до `Advent::Engine` як **`PRIVATE`** деталь реалізації (`stb_*.h` заборонені в `engine/include/advent/`).
 - Реалізація — в одному `.cpp` модуля ресурсів: `#define STB_IMAGE_IMPLEMENTATION`.
-- Ціль: `stb::image` (лише заголовки).
+- Ціль: `Advent::StbImage` (аліас `stb::image` створюється лише якщо ще не визначений у зовнішньому проєкті).
 
 ## doxygen-awesome-css
 

@@ -8,7 +8,7 @@
 | [CMake.md](CMake.md) | `CMakeLists.txt` і `cmake/*.cmake` | `.cmake-format.yaml` |
 | [Shaders.md](Shaders.md) | Шейдери GLSL | — (вручну, за прикладом) |
 | [Tests.md](Tests.md) | Тести на doctest | — |
-| [Assets.md](Assets.md) | Ресурси в `engine_resource/`, `apps/*/assets/`, `tests/data/` | Git LFS (`.gitattributes`), `./advent check` |
+| [Assets.md](Assets.md) | Ресурси в `engine_resource/`, `apps/*/assets/`, `tests/data/` | `.gitattributes`, `./advent check` |
 
 ## Загальні правила для всіх файлів
 

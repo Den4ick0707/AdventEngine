@@ -36,7 +36,7 @@
 - **Геттери — без `get`**: `handle()`, `width()`, `isRunning()`. Сеттери — з `set`: `setTitle()`.
 - **Булеві** функції та змінні читаються як питання: `isVisible`, `hasDepth`, `canPresent()`.
 - **Локальна `const`-змінна** — звичайний `camelCase` (`const auto extent = ...;`). Префікс `k` — лише для
-  справжніх констант: `constexpr` та константи на рівні простору імен або класу.
+  справжніх констант: `constexpr`, констант рівня простору імен/класу та `static const` (`.clang-tidy`).
 - **Абревіатури** пишемо як слово: `GpuBuffer`, `loadPng()`, `m_vkInstance` (а не `GPUBuffer`, `loadPNG()`).
   Виняток — типи з Vulkan/сторонніх бібліотек, їх не перейменовуємо.
 
@@ -44,25 +44,25 @@
 
 | Правило | Приклад |
 |---|---|
-| Назва файлу = назва головного класу в ньому | `VulkanDevice.hpp`, `VulkanDevice.cpp` |
+| Назва файлу = назва головного класу в ньому | `RenderTarget.hpp`, `RenderTarget.cpp` |
 | Заголовки — `.hpp`, реалізація — `.cpp`, inline-шаблони — `.inl` | |
 | Захист від повторного включення — `#pragma once` | |
-| Публічні заголовки рушія — `engine/include/advent/<модуль>/` | `advent/renderer/VulkanDevice.hpp` |
-| Приватні заголовки — поруч із `.cpp` у `engine/src/<модуль>/` | |
+| Публічні заголовки рушія — `engine/include/advent/<модуль>/` | `advent/renderer/RenderTarget.hpp` |
+| Приватні заголовки — поруч із `.cpp` у `engine/src/<модуль>/` | `engine/src/renderer/VulkanDevice.hpp` |
 | Простір імен = модуль | `advent::renderer`, `advent::core` |
 
-Новий клас з усіма файлами (`.hpp`, `.cpp`, тест) за цими правилами: `./advent new class renderer/VulkanDevice`.
+Нові модулі, класи, структури, `enum class` і тести створюємо **вручну** за еталонними шаблонами у `docs/templates/cpp/`.
 
 ### Порядок `#include`
 
 clang-format сортує й групує їх автоматично. Групи, розділені порожнім рядком:
 
 ```cpp
-#include "advent/renderer/VulkanDevice.hpp" // 0. own header of this .cpp
+#include "advent/renderer/RenderTarget.hpp" // 0. own header of this .cpp
 
 #include "advent/core/Log.hpp"              // 1. public engine headers
 
-#include "InternalHelpers.hpp"              // 2. private engine headers
+#include "renderer/VulkanDevice.hpp"        // 2. private engine headers (engine/src/)
 
 #include <volk.h>                           // 3. volk / vulkan (must precede GLFW & VMA)
 
@@ -74,7 +74,7 @@ clang-format сортує й групує їх автоматично. Груп�
 #include <unistd.h>                         // 6. system/platform headers
 ```
 
-Заголовки рушія завжди підключаємо **повним шляхом** від `advent/`, у лапках.
+Публічні заголовки рушія завжди підключаємо **повним шляхом** від `advent/`, у лапках (у `engine/include/advent/` лапкові `#include` без префікса `advent/` блокуються `./advent check`). Приватні заголовки всередині `engine/src/` підключаються відносно `engine/src/` (наприклад, `"core/GitCommit.hpp"`).
 
 ## 3. Форматування
 
@@ -104,7 +104,12 @@ constexpr std::uint32_t kMaxFramesInFlight = 2;
 /// @ingroup Renderer
 class RenderTarget {
 public:
+	/// @brief Creates a render target with the given pixel dimensions.
+	/// @param width Width in pixels.
+	/// @param height Height in pixels.
 	explicit RenderTarget(std::uint32_t width, std::uint32_t height);
+
+	/// @brief Releases GPU-side render target resources.
 	~RenderTarget();
 
 	RenderTarget(const RenderTarget&) = delete;
@@ -169,7 +174,7 @@ private:
 - **Власність:** `std::unique_ptr` за замовчуванням, `std::shared_ptr` — лише коли власність справді спільна.
   Сирий вказівник `T*` означає «не володію, може бути null»; посилання `T&` — «не володію, не null».
 - **Обробка помилок:** для очікуваних помилок (файл не знайдено, шейдер не скомпілювався) —
-  `std::expected<T, Error>`. Винятки — не використовуємо в коді рушія. Порушення інваріантів — `ADVENT_ASSERT`. Див. [ADR 0009](../decisions/0009-error-handling.md).
+  `std::expected<T, advent::core::Error>`. Винятки — не використовуємо в коді рушія. Порушення інваріантів — `ADVENT_ASSERT`. Див. [ADR 0009](../decisions/0009-error-handling.md) та [0001-core-foundation.md](../design/0001-core-foundation.md).
 - **RAII** для всіх ресурсів (Vulkan-об'єкти, файли, пам'ять). Класи, що володіють ресурсом, —
   некопійовані; переміщення — за потреби.
 - **`[[nodiscard]]`** — на функціях, результат яких не можна ігнорувати (геттери, `create*`, `expected`).

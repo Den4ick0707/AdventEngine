@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Sequence, Set, Tuple
@@ -10,26 +11,58 @@ from urllib.parse import unquote
 from advent import proc
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
-MAX_LFS_POINTER_BYTES = 1024
-LFS_POINTER_PREFIX = b"version https://git-lfs.github.com/spec/v1\n"
 
 FORBIDDEN_SOURCE_SUFFIXES = {".blend", ".psd", ".kra", ".spp"}
 _BLEND_BACKUP_RE = re.compile(r"\.blend\d+$")
 
-ALLOWED_ASSET_SPECIAL_NAMES = {"CREDITS.md", "README.md", ".gitkeep", "placeholder"}
+ALLOWED_ASSET_SPECIAL_NAMES = {"CREDITS.md", "README.md", ".gitkeep"}
 _SNAKE_CASE_DIR_RE = re.compile(r"^[a-z0-9_]+$")
 _SNAKE_CASE_FILE_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9]+)+$")
 
+# ---------- Commit message & AI attribution rules (SSOT for hook.py and CI) ----------
+
+COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
+SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
+GIT_GENERATED_PREFIXES = ("Merge ", 'Revert "', 'Reapply "', "fixup! ", "squash! ", "amend! ", "Squashed '")
+
+_AI_ATTRIBUTION_LINE_RE = re.compile(
+	r"^\s*(?:"
+	r"co-authored-by:"
+	r"|assisted-by:"
+	r"|generated\s+(?:with|by)\s+\[?(?:claude|gemini|antigravity|copilot|cursor|openai|chatgpt|ai)\b"
+	r"|🤖\s*generated\s+(?:with|by)\b"
+	r")",
+	re.IGNORECASE,
+)
+_AI_SESSION_URL_RE = re.compile(r"https?://claude\.ai/code/\S*", re.IGNORECASE)
+
+# ---------- Engine API & C++ boundary rules ----------
+
 _FORBIDDEN_PUBLIC_INCLUDE_RE = re.compile(
 	r'^\s*#\s*include\s*[<"]'
-	r'(GLFW/|volk\.[hc]|vulkan/|vma/vk_mem_alloc\.hp{0,2}|vk_mem_alloc\.hp{0,2}'
-	r'|stb_[a-z0-9_]+\.h|(?:\.\./)*(?:vendor|src)/)',
-	re.MULTILINE,
+	r'(GLFW/|volk\.[hc]|vulkan/|vk_video/|vma/vk_mem_alloc\.hp{0,2}|vk_mem_alloc\.hp{0,2}'
+	r'|stb_[a-z0-9_]+\.h|doctest/|spdlog/|fmt/|(?:\.\./)*(?:vendor|src)/)',
+	re.MULTILINE | re.IGNORECASE,
 )
+_QUOTED_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
 _THROW_RE = re.compile(r"\bthrow\b")
 
 _CPP_HEADER_SUFFIXES = {".hpp", ".h", ".hh", ".hxx", ".inl"}
 _CPP_ALL_SUFFIXES = _CPP_HEADER_SUFFIXES | {".cpp", ".cc", ".cxx", ".mm"}
+
+# ---------- Governance & SSOT rules ----------
+
+VENDOR_AGENT_FILE_NAMES = {
+	"AGENTS.md",
+	"CLAUDE.md",
+	"GEMINI.md",
+	".cursorrules",
+	"copilot-instructions.md",
+}
+ALLOWED_VENDOR_AGENT_FILES = {
+	"vendor/VulkanMemoryAllocator/AGENTS.md",
+}
+FORBIDDEN_EXTERNAL_SKILL_SCRIPTS = {".sh", ".py", ".ps1", ".bat", ".cmd", ".bash", ".zsh"}
 
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
@@ -59,10 +92,94 @@ def _git_text(*args: str, cwd: Optional[Path] = None) -> str:
 	return text if text is not None else ""
 
 
-def is_lfs_tracked(path: str, cwd: Optional[Path] = None) -> bool:
-	"""Returns True if .gitattributes configures Git LFS for `path`."""
-	out = _git_text("check-attr", "filter", "--", path, cwd=cwd).strip()
-	return out.endswith(": lfs")
+def find_ai_attribution(text: str) -> List[str]:
+	"""Returns offending lines containing Co-Authored-By trailers, AI footers, or session URLs."""
+	hits: List[str] = []
+	for line in text.splitlines():
+		if _AI_ATTRIBUTION_LINE_RE.match(line) or _AI_SESSION_URL_RE.search(line):
+			hits.append(line.strip())
+	return hits
+
+
+def check_commit_subject(subject: str) -> Optional[str]:
+	"""Validates a commit subject against Conventional Commits (returns Ukrainian error or None)."""
+	clean = subject.rstrip()
+	if not clean or clean.startswith(GIT_GENERATED_PREFIXES):
+		return None
+	if not SUBJECT_RE.match(clean):
+		return (
+			"повідомлення коміту не відповідає формату: "
+			"<тип>(<модуль>): <опис з малої літери, без крапки в кінці> "
+			f'(отримано: "{clean}")'
+		)
+	desc = clean.split(": ", 1)[1]
+	if desc[0].isupper() and not desc.startswith("ADVENT PATCH"):
+		return f'опис після «:» починається з малої літери (отримано: "{clean}")'
+	if len(clean) > 100:
+		return f"заголовок коміту — {len(clean)} символів; ліміт 100 (бажано до 72)"
+	return None
+
+
+def check_vendor_commit_isolation(paths: Sequence[str]) -> List[str]:
+	"""Prevents mixing vendor/<lib>/* edits with non-vendor code in the same commit."""
+	normalized = [_normalize(p) for p in paths if p]
+	vendor_lib_files = [
+		p for p in normalized
+		if p.startswith("vendor/") and p != "vendor/README.md"
+	]
+	if not vendor_lib_files:
+		return []
+	non_vendor = [
+		p for p in normalized
+		if not p.startswith("vendor/") and p != "THIRD_PARTY_LICENSES.md"
+	]
+	if not non_vendor:
+		return []
+	sample = ", ".join(non_vendor[:3]) + (" ..." if len(non_vendor) > 3 else "")
+	return [
+		"зміни всередині vendor/<lib>/ мають іти окремим комітом vendor(<lib>): ... "
+		f"(не змішувати з: {sample}; див. AGENTS.md #5)"
+	]
+
+
+def _batch_check_attrs(paths: Sequence[str], attrs: Sequence[str], cwd: Optional[Path] = None) -> Dict[str, Dict[str, str]]:
+	"""Queries git attributes for many paths in a single `git check-attr --stdin -z` subprocess."""
+	if not paths:
+		return {}
+	stdin_data = ("\0".join(paths) + "\0").encode("utf-8")
+	res = proc.capture(["git", "check-attr", "--stdin", "-z", *attrs], cwd=cwd, stdin=stdin_data)
+	if res.returncode != 0:
+		return {}
+	parts = res.stdout.decode("utf-8", errors="replace").split("\0")
+	result: Dict[str, Dict[str, str]] = {}
+	i = 0
+	while i + 2 < len(parts):
+		path, attr, val = parts[i], parts[i + 1], parts[i + 2]
+		i += 3
+		if path:
+			result.setdefault(path, {})[attr] = val
+	return result
+
+
+def _batch_index_sizes(paths: Sequence[str], cwd: Optional[Path] = None) -> Dict[str, int]:
+	"""Queries git index blob sizes for many paths in a single `git cat-file --batch-check` call."""
+	if not paths:
+		return {}
+	# Only pass paths without embedded newlines; filenames in this repo never contain newlines.
+	safe_paths = [p for p in paths if "\n" not in p and "\r" not in p]
+	if not safe_paths:
+		return {}
+	stdin_data = "".join(f":{p}\n" for p in safe_paths).encode("utf-8")
+	res = proc.capture(["git", "cat-file", "--batch-check=%(objecttype) %(objectsize)"], cwd=cwd, stdin=stdin_data)
+	if res.returncode != 0:
+		return {}
+	sizes: Dict[str, int] = {}
+	lines = res.stdout.decode("utf-8", errors="replace").splitlines()
+	for path, line in zip(safe_paths, lines):
+		tokens = line.split()
+		if len(tokens) == 2 and tokens[0] == "blob" and tokens[1].isdigit():
+			sizes[path] = int(tokens[1])
+	return sizes
 
 
 def _asset_relative_path(path: str) -> Optional[str]:
@@ -113,70 +230,41 @@ def _github_heading_slug(heading: str) -> str:
 	return re.sub(r"\s", "-", h.strip())
 
 
-def _is_lfs_pointer(data: bytes) -> bool:
-	return len(data) <= MAX_LFS_POINTER_BYTES and data.startswith(LFS_POINTER_PREFIX)
-
-
 def _format_mb(size: int) -> str:
 	return f"{size / (1024 * 1024):.1f} МБ"
 
 
-def check_lfs_and_size(paths: Sequence[str], *, staged: bool = False, cwd: Optional[Path] = None) -> List[str]:
-	"""Verifies LFS-tracked files store valid pointers in git and non-LFS files stay <= 5 MB."""
+def check_file_sizes(paths: Sequence[str], *, staged: bool = False, cwd: Optional[Path] = None) -> List[str]:
+	"""Blocks committing or staging non-vendor files larger than MAX_FILE_BYTES (5 MB; ADR 0007)."""
 	errors: List[str] = []
 	base = cwd or proc.ROOT
-	for raw in paths:
-		path = _normalize(raw)
-		if not path or path.startswith("vendor/"):
+	filtered = [
+		_normalize(raw) for raw in paths
+		if raw and not _normalize(raw).startswith("vendor/")
+	]
+	if not filtered:
+		return errors
+
+	sizes_map = _batch_index_sizes(filtered, cwd=cwd)
+	for path in filtered:
+		index_size = sizes_map.get(path)
+		if index_size is not None and index_size > MAX_FILE_BYTES:
+			errors.append(
+				f"{path}: {_format_mb(index_size)} перевищує ліміт 5 МБ для git "
+				"(важкі асети зберігаємо у зовнішньому сховищі — див. docs/style/Assets.md)"
+			)
 			continue
-		size_text = _git_text("cat-file", "-s", f":{path}", cwd=cwd).strip()
-		if not size_text.isdigit():
-			# Untracked file (e.g. from run_all_guards): still enforce >5 MB limit on disk.
-			if not staged and not is_lfs_tracked(path, cwd=cwd):
-				work_file = base / path
-				try:
-					disk_size = work_file.stat().st_size if work_file.is_file() else 0
-				except OSError:
-					disk_size = 0
-				if disk_size > MAX_FILE_BYTES:
-					errors.append(
-						f"{path}: {_format_mb(disk_size)} у робочому дереві і не в Git LFS "
-						"(див. docs/style/Assets.md)"
-					)
-			continue
-		size = int(size_text)
-		if is_lfs_tracked(path, cwd=cwd):
-			# Git LFS spec stores 0-byte files directly as empty blobs (no pointer).
-			if size == 0:
-				continue
-			if size > MAX_LFS_POINTER_BYTES:
+		if not staged:
+			work_file = base / path
+			try:
+				disk_size = work_file.stat().st_size if work_file.is_file() else 0
+			except OSError:
+				disk_size = 0
+			if disk_size > MAX_FILE_BYTES:
 				errors.append(
-					f"{path}: LFS-файл ({_format_mb(size)}) збережено напряму в git, а не як LFS-вказівник "
-					"(виконай ./advent setup / git lfs install)"
+					f"{path}: {_format_mb(disk_size)} у робочому дереві перевищує ліміт 5 МБ для git "
+					"(важкі асети зберігаємо у зовнішньому сховищі — див. docs/style/Assets.md)"
 				)
-				continue
-			blob = proc.capture(["git", "show", f":{path}"], cwd=cwd)
-			if blob.returncode != 0 or not _is_lfs_pointer(blob.stdout):
-				errors.append(
-					f"{path}: має правило filter=lfs у .gitattributes, але в індексі немає LFS-вказівника "
-					"(перевір git lfs status)"
-				)
-		else:
-			if size > MAX_FILE_BYTES:
-				errors.append(
-					f"{path}: {_format_mb(size)} і не в Git LFS (див. docs/style/Assets.md)"
-				)
-			elif not staged:
-				work_file = base / path
-				try:
-					disk_size = work_file.stat().st_size if work_file.is_file() else 0
-				except OSError:
-					disk_size = 0
-				if disk_size > MAX_FILE_BYTES:
-					errors.append(
-						f"{path}: {_format_mb(disk_size)} у робочому дереві і не в Git LFS "
-						"(див. docs/style/Assets.md)"
-					)
 	return errors
 
 
@@ -222,45 +310,89 @@ def check_asset_names(paths: Sequence[str]) -> List[str]:
 	return errors
 
 
-def check_engine_boundaries(root: Path = proc.ROOT, paths: Optional[Sequence[str]] = None) -> List[str]:
-	"""Enforces no throw in engine/ and no private backend headers in engine/include/.
+def _is_public_header_template(rel: str) -> bool:
+	return rel.startswith("cmake/templates/") and (rel.endswith(".hpp.in") or rel.endswith(".h.in"))
 
-	When ``paths`` is provided, only those repository-relative files inside ``engine/`` are checked.
+
+def _read_candidate_text(root: Path, rel: str, *, staged: bool) -> Optional[str]:
+	if staged:
+		res = proc.capture(["git", "show", f":{rel}"], cwd=root)
+		if res.returncode != 0:
+			return None
+		return res.stdout.decode("utf-8", errors="replace")
+	full = root / rel
+	if not full.is_file():
+		return None
+	return full.read_text(encoding="utf-8", errors="replace")
+
+
+def check_engine_boundaries(
+	root: Path = proc.ROOT,
+	paths: Optional[Sequence[str]] = None,
+	*,
+	staged: bool = False,
+) -> List[str]:
+	"""Enforces no throw in engine/ and no private backend/relative headers in public API headers.
+
+	When ``paths`` is provided, only those repository-relative files inside ``engine/`` or
+	``cmake/templates/*.hpp.in`` are checked. When ``staged=True``, reads blobs from git index.
 	"""
 	errors: List[str] = []
-	engine_dir = root / "engine"
-	if not engine_dir.is_dir():
-		return errors
 
 	if paths is not None:
-		candidates: List[Path] = []
+		rel_candidates: List[str] = []
 		for raw in paths:
 			norm = _normalize(raw)
-			if not norm.startswith("engine/"):
-				continue
-			full = root / norm
-			if full.is_file():
-				candidates.append(full)
-		candidates = sorted(set(candidates))
+			if norm.startswith("engine/") or _is_public_header_template(norm):
+				rel_candidates.append(norm)
+		rel_candidates = sorted(set(rel_candidates))
 	else:
-		candidates = sorted(p for p in engine_dir.rglob("*") if p.is_file())
+		rel_candidates = []
+		engine_dir = root / "engine"
+		if engine_dir.is_dir():
+			rel_candidates.extend(p.relative_to(root).as_posix() for p in engine_dir.rglob("*") if p.is_file())
+		templates_dir = root / "cmake" / "templates"
+		if templates_dir.is_dir():
+			rel_candidates.extend(
+				p.relative_to(root).as_posix()
+				for p in templates_dir.rglob("*")
+				if p.is_file() and _is_public_header_template(p.relative_to(root).as_posix())
+			)
+		rel_candidates = sorted(set(rel_candidates))
 
-	for path in candidates:
-		suffix = path.suffix.lower()
-		if suffix not in _CPP_ALL_SUFFIXES:
+	for rel in rel_candidates:
+		is_template = _is_public_header_template(rel)
+		suffix = PurePosixPath(rel).suffix.lower()
+		if not is_template and suffix not in _CPP_ALL_SUFFIXES:
 			continue
-		rel = path.relative_to(root).as_posix()
-		content = path.read_text(encoding="utf-8", errors="replace")
+
+		content = _read_candidate_text(root, rel, staged=staged)
+		if content is None:
+			continue
 
 		# Keep string literals when scanning #include so regex sees quoted headers.
 		no_comments = _strip_cpp_comments_and_strings(content, strip_strings=False)
-		if rel.startswith("engine/include/") and suffix in _CPP_HEADER_SUFFIXES:
+		is_public_header = is_template or (rel.startswith("engine/include/") and suffix in _CPP_HEADER_SUFFIXES)
+		if is_public_header:
+			flagged_lines: Set[int] = set()
 			for match in _FORBIDDEN_PUBLIC_INCLUDE_RE.finditer(no_comments):
 				line_no = no_comments.count("\n", 0, match.start()) + 1
+				flagged_lines.add(line_no)
 				errors.append(
 					f"{rel}:{line_no}: заборонений приватний заголовок у публічному API "
 					f"({match.group(0).strip()})"
 				)
+			# Public headers must include other engine headers via full "advent/..." paths (docs/style/Cpp.md).
+			for match in _QUOTED_INCLUDE_RE.finditer(no_comments):
+				line_no = no_comments.count("\n", 0, match.start()) + 1
+				if line_no in flagged_lines:
+					continue
+				inc_target = match.group(1)
+				if not inc_target.startswith("advent/"):
+					errors.append(
+						f"{rel}:{line_no}: публічний заголовок може підключати лапками лише заголовки з "
+						f'"advent/..." (отримано: "{inc_target}"; див. docs/style/Cpp.md)'
+					)
 
 		code_only = _strip_cpp_comments_and_strings(content, strip_strings=True)
 		for match in _THROW_RE.finditer(code_only):
@@ -276,14 +408,18 @@ def _is_doxygen_input_md(rel: str) -> bool:
 	return rel in ("README.md", "CHANGELOG.md", "vendor/README.md") or rel.startswith("docs/")
 
 
+def _is_skipped_md(rel: str) -> bool:
+	if rel == "vendor/README.md":
+		return False
+	return rel.startswith(("vendor/", "build/", "docs/templates/", ".git/", "docs/.obsidian/"))
+
+
 def _markdown_files(root: Path) -> List[Path]:
 	if (root / ".git").exists():
 		text = _git_text("ls-files", "-z", "--cached", "--others", "--exclude-standard", cwd=root)
 		files = []
 		for rel in text.split("\0"):
-			if not rel or not rel.endswith(".md"):
-				continue
-			if rel.startswith(("vendor/", "build/", "docs/templates/")):
+			if not rel or not rel.endswith(".md") or _is_skipped_md(rel):
 				continue
 			full = root / rel
 			if full.is_file():
@@ -293,7 +429,7 @@ def _markdown_files(root: Path) -> List[Path]:
 	result: List[Path] = []
 	for path in root.rglob("*.md"):
 		rel = path.relative_to(root).as_posix()
-		if rel.startswith(("vendor/", "build/", "docs/templates/", ".git/")):
+		if _is_skipped_md(rel):
 			continue
 		if path.is_file():
 			result.append(path)
@@ -301,7 +437,7 @@ def _markdown_files(root: Path) -> List[Path]:
 
 
 def check_markdown_links(root: Path = proc.ROOT) -> List[str]:
-	"""Checks all relative Markdown file links and #heading anchors outside vendor/ and build/."""
+	"""Checks all relative Markdown file links and #heading anchors (including vendor/README.md)."""
 	errors: List[str] = []
 	md_files = _markdown_files(root)
 	anchors_cache: Dict[Path, Set[str]] = {}
@@ -358,20 +494,151 @@ def check_markdown_links(root: Path = proc.ROOT) -> List[str]:
 	return errors
 
 
+def check_governance(root: Path = proc.ROOT) -> List[str]:
+	"""Unified SSOT & Governance guard: vendor hygiene, AI skills/symlinks, and ADR/design indices."""
+	errors: List[str] = []
+
+	# 1. Vendor hygiene: detect unreviewed upstream agent files and .gitattributes overrides.
+	vendor_dir = root / "vendor"
+	if vendor_dir.is_dir():
+		sample_vendor_files: List[str] = []
+		for lib_dir in sorted(vendor_dir.iterdir()):
+			if not lib_dir.is_dir():
+				continue
+			sampled = 0
+			for child in sorted(lib_dir.rglob("*")):
+				if not child.is_file():
+					continue
+				rel = child.relative_to(root).as_posix()
+				if child.name in VENDOR_AGENT_FILE_NAMES and rel not in ALLOWED_VENDOR_AGENT_FILES:
+					errors.append(
+						f"{rel}: неперевірений файл інструкцій для ШІ у vendor/ "
+						"(перевір вміст і додай до ALLOWED_VENDOR_AGENT_FILES або задокументуй)"
+					)
+				if sampled < 5 and child.suffix.lower() in {".h", ".hpp", ".c", ".cpp", ".md", ".sh", ".bat"}:
+					sample_vendor_files.append(rel)
+					sampled += 1
+		if (root / ".git").exists() and sample_vendor_files:
+			attrs = _batch_check_attrs(sample_vendor_files, ["text", "eol"], cwd=root)
+			for rel, val_map in sorted(attrs.items()):
+				if val_map.get("text") not in ("unset", "unspecified", None):
+					errors.append(
+						f"{rel}: upstream .gitattributes перекриває vendor/** -text "
+						f"(text={val_map.get('text')}; потрібна правка ADVENT PATCH)"
+					)
+				if val_map.get("eol") not in ("unset", "unspecified", None):
+					errors.append(
+						f"{rel}: upstream .gitattributes перекриває vendor/** -eol "
+						f"(eol={val_map.get('eol')}; потрібна правка ADVENT PATCH)"
+					)
+
+	# 2. Claude settings JSON & .claude/skills git symlink (120000 -> ../.agents/skills).
+	claude_settings = root / ".claude" / "settings.json"
+	if claude_settings.is_file():
+		try:
+			json.loads(claude_settings.read_text(encoding="utf-8"))
+		except (OSError, ValueError) as exc:
+			errors.append(f".claude/settings.json: невалідний JSON ({exc})")
+
+	if (root / ".claude").is_dir() and (root / ".git").exists():
+		stage_line = _git_text("ls-files", "--stage", "--", ".claude/skills", cwd=root).strip()
+		if stage_line:
+			mode = stage_line.split()[0]
+			target = _git_text("show", ":.claude/skills", cwd=root).strip()
+			if mode != "120000" or target != "../.agents/skills":
+				errors.append(
+					f".claude/skills: має бути git-симлінком (120000) на ../.agents/skills "
+					f"(зараз mode={mode}, target={target!r})"
+				)
+
+	# 3. Project skills frontmatter (.agents/skills/<dir>/SKILL.md).
+	skills_dir = root / ".agents" / "skills"
+	if skills_dir.is_dir():
+		for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+			skill_md = skill_dir / "SKILL.md"
+			if not skill_md.is_file():
+				errors.append(f".agents/skills/{skill_dir.name}: відсутній SKILL.md")
+				continue
+			text = skill_md.read_text(encoding="utf-8", errors="replace")
+			fm = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+			if not fm:
+				errors.append(f".agents/skills/{skill_dir.name}/SKILL.md: відсутній YAML frontmatter")
+				continue
+			fm_text = fm.group(1)
+			name_match = re.search(r"^name:\s*(\S+)\s*$", fm_text, re.MULTILINE)
+			desc_match = re.search(r"^description:\s*(.+)$", fm_text, re.MULTILINE)
+			if not name_match or name_match.group(1) != skill_dir.name:
+				errors.append(
+					f".agents/skills/{skill_dir.name}/SKILL.md: поле name має збігатися з папкою "
+					f"«{skill_dir.name}»"
+				)
+			if not desc_match:
+				errors.append(f".agents/skills/{skill_dir.name}/SKILL.md: відсутнє поле description")
+
+	# 4. External skills isolation (no executable scripts, registry & router sync).
+	ext_dir = root / ".agents" / "external-skills"
+	if ext_dir.is_dir():
+		ext_readme_path = ext_dir / "README.md"
+		router_path = skills_dir / "advent-external-skills" / "SKILL.md"
+		ext_readme = ext_readme_path.read_text(encoding="utf-8", errors="replace") if ext_readme_path.is_file() else ""
+		router_text = router_path.read_text(encoding="utf-8", errors="replace") if router_path.is_file() else ""
+		for child in sorted(ext_dir.rglob("*")):
+			if child.is_file() and child.suffix.lower() in FORBIDDEN_EXTERNAL_SKILL_SCRIPTS:
+				rel = child.relative_to(root).as_posix()
+				errors.append(f"{rel}: виконувані скрипти заборонені в .agents/external-skills/ (ADR 0011)")
+		for skill_dir in sorted(p for p in ext_dir.iterdir() if p.is_dir() and p.name != "licenses"):
+			if not (skill_dir / "SKILL.md").is_file():
+				errors.append(f".agents/external-skills/{skill_dir.name}: відсутній SKILL.md")
+			if ext_readme and f"`{skill_dir.name}`" not in ext_readme:
+				errors.append(
+					f".agents/external-skills/{skill_dir.name}: не зареєстрований у .agents/external-skills/README.md"
+				)
+			if router_text and f".agents/external-skills/{skill_dir.name}/SKILL.md" not in router_text:
+				errors.append(
+					f".agents/external-skills/{skill_dir.name}: відсутній у роутері "
+					".agents/skills/advent-external-skills/SKILL.md"
+				)
+
+	# 5. ADR & Design indices stay synced with actual files.
+	decisions_dir = root / "docs" / "decisions"
+	decisions_readme = decisions_dir / "README.md"
+	if decisions_dir.is_dir() and decisions_readme.is_file():
+		index_text = decisions_readme.read_text(encoding="utf-8", errors="replace")
+		for adr_file in sorted(decisions_dir.glob("[0-9][0-9][0-9][0-9]-*.md")):
+			if adr_file.name == "0000-template.md":
+				continue
+			if f"({adr_file.name})" not in index_text:
+				errors.append(f"docs/decisions/{adr_file.name}: відсутній у таблиці docs/decisions/README.md")
+
+	design_dir = root / "docs" / "design"
+	design_readme = design_dir / "README.md"
+	if design_dir.is_dir() and design_readme.is_file():
+		index_text = design_readme.read_text(encoding="utf-8", errors="replace")
+		for spec_file in sorted(design_dir.glob("[0-9][0-9][0-9][0-9]-*.md")):
+			if f"({spec_file.name})" not in index_text:
+				errors.append(f"docs/design/{spec_file.name}: відсутній у таблиці docs/design/README.md")
+		for overview_file in sorted(design_dir.glob("module-*.md")):
+			if f"({overview_file.name})" not in index_text:
+				errors.append(f"docs/design/{overview_file.name}: відсутній у таблиці docs/design/README.md")
+
+	return errors
+
+
 def _project_files(root: Path) -> List[str]:
 	raw = _git_text("ls-files", "-z", "--cached", "--others", "--exclude-standard", cwd=root)
-	return [p for p in raw.split("\0") if p]
+	return [p for p in raw.split("\0") if p and (root / p).exists()]
 
 
 def run_all_guards(root: Path = proc.ROOT) -> List[str]:
 	"""Runs every repository guard check and returns all error messages."""
 	files = _project_files(root)
 	suites: List[Tuple[str, List[str]]] = [
-		("LFS і розмір", check_lfs_and_size(files, cwd=root)),
+		("розмір файлів", check_file_sizes(files, cwd=root)),
 		("заборонені вихідники", check_forbidden_sources(files)),
 		("назви ресурсів", check_asset_names(files)),
 		("межі engine/", check_engine_boundaries(root)),
 		("Markdown-посилання", check_markdown_links(root)),
+		("управління та SSOT", check_governance(root)),
 	]
 	errors: List[str] = []
 	for _name, suite_errors in suites:

@@ -1,7 +1,8 @@
-"""./advent hook <name> — logic of git hooks. Called by the thin scripts in .githooks/, not by people."""
+"""./advent hook <name> — logic of git hooks and CI commit/PR checks."""
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import List
@@ -9,12 +10,7 @@ from typing import List
 from advent import checks, formatting, proc, ui
 from advent.cli import add_command
 
-COMMIT_TYPES = ("feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "vendor", "chore")
-_SUBJECT_RE = re.compile(r"^(" + "|".join(COMMIT_TYPES) + r")(\([a-z0-9_-]+\))?!?: \S.*[^.]$")
-_CO_AUTHOR_RE = re.compile(r"^\s*(co-authored-by:|generated with claude|🤖\s*generated with)", re.IGNORECASE)
 _SCISSORS_RE = re.compile(r"^#\s*-+\s*>8\s*-+\s*$")
-# Messages that git itself (merge, revert, rebase --autosquash, subtree --squash) generates.
-_GIT_GENERATED = ("Merge ", 'Revert "', 'Reapply "', "fixup! ", "squash! ", "amend! ", "Squashed '")
 
 
 def _git(*args: str) -> str:
@@ -24,6 +20,10 @@ def _git(*args: str) -> str:
 
 def _staged_files() -> List[str]:
 	return [f for f in _git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split("\0") if f]
+
+
+def _staged_all_files() -> List[str]:
+	return [f for f in _git("diff", "--cached", "--name-only", "-z").split("\0") if f]
 
 
 def _staged_blob(path: str) -> bytes:
@@ -41,12 +41,14 @@ def pre_commit() -> int:
 	failed = False
 	missing_tools = set()
 	staged = _staged_files()
+	staged_all = _staged_all_files()
 
 	guard_errors = (
-		checks.check_lfs_and_size(staged, staged=True)
+		checks.check_file_sizes(staged, staged=True)
 		+ checks.check_forbidden_sources(staged)
 		+ checks.check_asset_names(staged)
-		+ checks.check_engine_boundaries(proc.ROOT, paths=staged)
+		+ checks.check_engine_boundaries(proc.ROOT, paths=staged, staged=True)
+		+ checks.check_vendor_commit_isolation(staged_all)
 	)
 	if guard_errors:
 		for err in guard_errors:
@@ -105,31 +107,75 @@ def commit_msg(message_file: str) -> int:
 		return 0  # git itself aborts empty commits
 	subject = content[0].rstrip()
 
-	# Block Co-Authored-By and AI attribution footers on ALL commits, including merge/revert messages.
-	for line in content[1:]:
-		if _CO_AUTHOR_RE.match(line):
-			ui.error("трейлер «Co-Authored-By:» та AI-атрибуція у комітах заборонені — авторство ведеться в AUTHORS.md")
-			print(f'  прибери рядок: "{line.strip()}"')
-			return 1
+	# Block Co-Authored-By, AI attribution footers, and session URLs on ALL commits.
+	hits = checks.find_ai_attribution("\n".join(content[1:]))
+	if hits:
+		ui.error("трейлер «Co-Authored-By:» та AI-атрибуція у комітах заборонені — авторство ведеться в AUTHORS.md")
+		for hit in hits:
+			print(f'  прибери рядок: "{hit}"')
+		return 1
 
-	if subject.startswith(_GIT_GENERATED):
-		return 0
-	if not _SUBJECT_RE.match(subject):
-		ui.error("повідомлення коміту не відповідає формату:")
-		print()
-		print("    <тип>(<модуль>): <що зроблено, з малої літери (крім ADVENT PATCH), без крапки в кінці>")
-		print()
-		print(f"  типи:    {' | '.join(COMMIT_TYPES)}")
-		print("  приклад: feat(renderer): add swapchain recreation on window resize")
-		print()
-		print(f'  твоє повідомлення: "{subject}"')
-		print("  правила: docs/GitWorkflow.md")
+	subject_err = checks.check_commit_subject(subject)
+	if subject_err:
+		ui.error(subject_err)
+		if "не відповідає формату" in subject_err:
+			print()
+			print("  типи:    " + " | ".join(checks.COMMIT_TYPES))
+			print("  приклад: feat(renderer): add swapchain recreation on window resize")
+			print("  правила: docs/GitWorkflow.md")
 		return 1
-	if len(subject) > 100:
-		ui.error(f"заголовок коміту — {len(subject)} символів; ліміт 100 (бажано до 72)")
+	return 0
+
+
+def check_commits(rev_range: str, *, strict_subjects: bool = False) -> int:
+	"""CI helper: checks a git rev-range for AI attribution and optionally commit subject rules."""
+	raw = proc.capture_text(["git", "log", rev_range, "--format=%H%x1f%s%x1f%b%x1e"])
+	if raw is None:
+		ui.error(f"не вдалося прочитати коміти в діапазоні {rev_range}")
 		return 1
-	if len(subject) > 72:
-		ui.warn(f"заголовок коміту — {len(subject)} символів; бажано до 72")
+	failed = False
+	for entry in raw.split("\x1e"):
+		entry = entry.strip("\n\r ")
+		if not entry:
+			continue
+		parts = entry.split("\x1f", 2)
+		sha = parts[0][:8]
+		subject = parts[1] if len(parts) > 1 else ""
+		body = parts[2] if len(parts) > 2 else ""
+		hits = checks.find_ai_attribution(body)
+		if hits:
+			failed = True
+			ui.error(f"коміт {sha} ({subject}) містить заборонену AI-атрибуцію:")
+			for hit in hits:
+				print(f"  {hit}")
+		if strict_subjects:
+			err = checks.check_commit_subject(subject)
+			if err:
+				failed = True
+				ui.error(f"коміт {sha}: {err}")
+	if failed:
+		return 1
+	ui.ok(f"коміти у {rev_range} пройшли перевірку")
+	return 0
+
+
+def check_pr_text(title: str, body: str) -> int:
+	"""CI helper: validates PR title (Conventional Commits) and PR body (no AI attribution)."""
+	failed = False
+	if title:
+		err = checks.check_commit_subject(title)
+		if err:
+			failed = True
+			ui.error(f"заголовок PR: {err}")
+	hits = checks.find_ai_attribution(body)
+	if hits:
+		failed = True
+		ui.error("опис PR містить заборонену AI-атрибуцію (AGENTS.md #2):")
+		for hit in hits:
+			print(f"  {hit}")
+	if failed:
+		return 1
+	ui.ok("заголовок та опис PR відповідають правилам")
 	return 0
 
 
@@ -138,17 +184,23 @@ def run(args) -> int:
 		return pre_commit()
 	if args.name == "commit-msg":
 		if not args.args:
-			raise ui.AdventError("commit-msg: не передано файл повідомлення")
+			raise ui.AdventError("commit-msg очікує шлях до файлу повідомлення")
 		return commit_msg(args.args[0])
+	if args.name == "check-commits":
+		if not args.args:
+			raise ui.AdventError("check-commits очікує діапазон комітів (напр. origin/dev..HEAD)")
+		return check_commits(args.args[0], strict_subjects=bool(args.strict_subjects))
+	if args.name == "check-pr":
+		title = os.environ.get("ADVENT_PR_TITLE", "")
+		body = os.environ.get("ADVENT_PR_BODY", "")
+		return check_pr_text(title, body)
 	raise ui.AdventError(f"невідомий хук: {args.name}")
 
 
 def register(subparsers, common) -> None:
-	parser = add_command(
-		subparsers, common, "hook",
-		help=None,
-		description="Логіка git-хуків (викликається з .githooks/).",
-	)
-	parser.add_argument("name", choices=("pre-commit", "commit-msg"))
+	# Hidden from --help (help=None): invoked by scripts in .githooks/ and CI, not directly by developers.
+	parser = add_command(subparsers, common, "hook", help=None)
+	parser.add_argument("name", choices=("pre-commit", "commit-msg", "check-commits", "check-pr"))
+	parser.add_argument("--strict-subjects", action="store_true")
 	parser.add_argument("args", nargs="*")
 	parser.set_defaults(func=run)

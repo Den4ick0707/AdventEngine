@@ -40,15 +40,15 @@ target_include_directories(
 	PRIVATE src
 )
 
-# Keep rendering/windowing backends PRIVATE so games never leak raw Vulkan/GLFW types.
-# TODO(team): move spdlog::spdlog to PRIVATE once advent::core::Log wraps it.
+# Keep rendering/windowing/image backends PRIVATE so games never leak raw Vulkan/GLFW/stb types.
 target_link_libraries(
 	advent_engine
-	PUBLIC glm::glm spdlog::spdlog
+	PUBLIC glm::glm
 	PRIVATE Vulkan::Headers
 			volk::volk
 			GPUOpen::VulkanMemoryAllocator
 			glfw
+			Advent::StbImage
 )
 
 target_compile_definitions(

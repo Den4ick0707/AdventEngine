@@ -52,25 +52,26 @@ CI самі по собі версію API не ламають.
 
 - Кожен PR, що змінює поведінку рушія (`feat`, `fix`, `perf`, ламання API), додає рядок у розділ
   `## [Unreleased]` — у чеклісті PR є відповідний пункт.
-- Групи: **Додано**, **Змінено**, **Виправлено**, **Видалено**, **Застаріле**, **Безпека**. (У `./advent changelog --all` додатково виводиться чернетка **Інфраструктура** для `build`/`ci`/`docs`/`vendor`/`chore`/`test`.)
-- Ламання API — обов'язково з позначкою **⚠️** і поясненням, як оновити код.
+- Групи: **Додано**, **Змінено**, **Виправлено**, **Видалено**, **Застаріле**, **Безпека**. (У `./advent changelog --all` додатково виводиться чернетка **Інфраструктура** для `refactor`/`build`/`ci`/`docs`/`vendor`/`chore`/`test`.)
+- Ламання API — обов'язково з позначкою **⚠️** (і з `!:` у заголовку PR для Squash-злиття) та поясненням, як оновити код.
 
 ## Як випустити реліз
 
-1. У `dev`: розділ `## [Unreleased]` у `CHANGELOG.md` перейменувати на `## [x.y.z] — РРРР-ММ-ДД`,
-   над ним створити новий порожній `## [Unreleased]`.
-2. Оновити версію в `project(... VERSION x.y.z)`.
-3. Коміт: `chore(release): x.y.z`.
-4. PR `dev` → `main` (зливати **лише через Create a merge commit**, НЕ Squash!), після злиття — тег на коміт у `main`:
+1. Створити гілку від `dev` із дозволеним префіксом **`chore/release-x.y.z`** (`branch-naming-ruleset` блокує `release/*`):
+   - у `CHANGELOG.md` перейменувати `## [Unreleased]` на `## [x.y.z] — РРРР-ММ-ДД`, додати зверху новий порожній `## [Unreleased]` та оновити нижні compare-посилання (`[Unreleased]: ...` і `[x.y.z]: ...`);
+   - оновити версію в `project(AdventEngine VERSION x.y.z)` у кореневому `CMakeLists.txt`;
+   - пройти повну перевірку `./advent check --fresh`.
+2. Відкрити PR `chore/release-x.y.z` → `dev` із заголовком `chore(release): x.y.z`, дочекатися зеленого CI та злити в `dev`.
+3. Відкрити PR `dev` → `main` із заголовком `chore(release): x.y.z` (зливати **лише через Create a merge commit** — ruleset блокує Squash!), після злиття поставити анотований тег на коміт у `main`:
    ```bash
    git checkout main && git pull origin main
    git tag -a vx.y.z -m "AdventEngine x.y.z"
    git push origin vx.y.z
    ```
-5. `.github/workflows/release.yml` автоматично:
-   - перевіряє формат SemVer, належність тегу до `origin/main`, збіг базової версії з `CMakeLists.txt` і непорожній розділ у `CHANGELOG.md`;
+4. `.github/workflows/release.yml` автоматично:
+   - перевіряє анотованість тегу (`git tag -a`), формат SemVer, належність тегу до `origin/main`, збіг базової версії з `CMakeLists.txt` і непорожній розділ у `CHANGELOG.md`;
    - збирає й тестує Release-архіви на Linux x64, macOS arm64 і Windows x64 (із smoke-тестом `advent_sandbox --info`);
-   - додає `THIRD_PARTY_LICENSES.txt`, генерує `SHA256SUMS.txt` і створює GitHub Release з описом із `CHANGELOG.md`.
+   - збирає детерміновані архіви з `THIRD_PARTY_LICENSES.txt` (включно з MIT-протоколами Wayland), генерує `SHA256SUMS.txt` і створює GitHub Release з описом із `CHANGELOG.md`.
 
 Теги — лише в `main`, формат `v` + версія: `v0.1.0`, `v1.0.0-rc.1`.
 Для pre-release тегів (наприклад, `v0.3.0-alpha.1`) `CMakeLists.txt` зберігає числову версію `0.3.0` (CMake не підтримує суфікс `-alpha`), а в `CHANGELOG.md` очікується повний заголовок `## [0.3.0-alpha.1]` (реліз автоматично позначається як Pre-release).

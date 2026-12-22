@@ -33,8 +33,8 @@ Checks: >
   -readability-use-concise-preprocessor-directives,
   -readability-trailing-comma
 
-# Only our own code is analyzed; vendor/ is excluded.
-HeaderFilterRegex: '.*[/\\](engine|apps|tests)[/\\].*'
+# Only our own code (including CMake-generated public headers) is analyzed; vendor/ is excluded.
+HeaderFilterRegex: '.*[/\\](engine|apps|tests|generated[/\\]include)[/\\].*'
 ExcludeHeaderFilterRegex: '.*[/\\]vendor[/\\].*'
 FormatStyle: file
 # Enforced as errors in CI and ./advent check via --warnings-as-errors.

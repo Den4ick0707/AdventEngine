@@ -10,7 +10,6 @@ cd AdventEngine
 
 `./advent setup`:
 - вмикає git-хуки з `.githooks/` і шаблон коміту `.gitmessage`;
-- налаштовує Git LFS і завантажує ресурси;
 - перевіряє, які інструменти встановлені, а яких бракує.
 
 Команду безпечно запускати повторно. Повна перевірка середовища, включно з Vulkan і GPU: `./advent doctor`.
@@ -22,15 +21,16 @@ cd AdventEngine
 | Інструмент | Навіщо | Обов'язковий |
 |---|---|---|
 | **Python** 3.9+ | Інструмент `./advent` | ✅ |
-| git + **git-lfs** | Репозиторій, бінарні ресурси | ✅ |
+| **git** | Контроль версій | ✅ |
 | **CMake** 3.25+, **Ninja** | Збірка | ✅ |
-| Компілятор C++23 | GCC 14+ / Clang 18+ / MSVC 17.10+ / Xcode 16+ | ✅ |
+| Компілятор C++23 | GCC 14+ / Clang 18+ / MSVC 19.40+ (VS 2022 17.10+) / Xcode 16+ | ✅ |
 | **clang-format** 23.x | Форматування C++ (хук і CI; однакова версія через `uv`) | ✅ |
 | **cmake-format** (cmakelang) | Форматування CMake (хук і CI) | ✅ |
 | clang-tidy, clangd | Аналіз коду, автодоповнення в редакторі | Рекомендовано |
 | glslc (shaderc) | Компіляція шейдерів | Рекомендовано |
 | ccache, mold (Linux) | Кеш компіляції і швидкий лінкер | Рекомендовано |
-| Doxygen + Graphviz | HTML-документація | За потреби |
+| Doxygen 1.9.8+ + Graphviz | HTML-документація | За потреби |
+| GitHub CLI (`gh`) | Налаштування GitHub Rulesets (`tools/setup_github.py`) та CI | За потреби |
 | MoltenVK | Запуск Vulkan на macOS | Лише macOS |
 
 > **Одна мажорна версія `clang-format` у всіх (23.x).** Різні версії можуть форматувати трохи по-різному —
@@ -42,38 +42,39 @@ cd AdventEngine
 
 **Arch Linux**
 ```bash
-sudo pacman -S python git git-lfs cmake ninja clang shaderc vulkan-tools vulkan-validation-layers ccache mold doxygen graphviz uv
+sudo pacman -S python git cmake ninja clang shaderc vulkan-tools vulkan-validation-layers ccache mold doxygen graphviz github-cli uv
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
 
 **Ubuntu / Debian**
 ```bash
-sudo apt install python3 git git-lfs cmake ninja-build g++-14 clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
-  libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols ccache doxygen graphviz
+sudo apt install python3 git cmake ninja-build g++-14 clang clang-tidy clangd glslc vulkan-tools vulkan-validationlayers \
+  libwayland-dev libxkbcommon-dev xorg-dev wayland-protocols ccache doxygen graphviz gh
 curl -LsSf https://astral.sh/uv/install.sh | sh
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
+На Ubuntu 24.04 системний `g++` — це GCC 13 (нижче за мінімум GCC 14). Щоб `./advent build` за замовчуванням бачив GCC 14, налаштуй альтернативу (`sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 100 --slave /usr/bin/g++ g++ /usr/bin/g++-14`) або збирай через `./advent build --compiler=clang`.
 
 **macOS** ([Homebrew](https://brew.sh/))
 ```bash
 xcode-select --install          # компілятор, git і python3
-brew install git-lfs cmake ninja llvm shaderc doxygen graphviz vulkan-loader molten-vk vulkan-tools ccache uv
+brew install cmake ninja llvm shaderc doxygen graphviz vulkan-loader molten-vk vulkan-tools ccache gh uv
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
 `clang-tidy` і `clangd` входять до `llvm` (шлях `$(brew --prefix llvm)/bin`, хуки знаходять його самі).
-На Apple Silicon Homebrew ставить бібліотеки в `/opt/homebrew/lib/`; для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) та гарантованого пошуку `libvulkan.dylib` без `DYLD_FALLBACK_LIBRARY_PATH` встанови [Vulkan SDK](https://vulkan.lunarg.com/).
+На Apple Silicon CMake автоматично додає `/opt/homebrew/lib` до `BUILD_RPATH` виконуваних цілей; для шарів валідації Vulkan (`VK_LAYER_KHRONOS_validation`) встанови [Vulkan SDK](https://vulkan.lunarg.com/).
 
 **Windows** ([winget](https://learn.microsoft.com/windows/package-manager/))
 ```powershell
-winget install Python.Python.3.12 Git.Git GitHub.GitLFS Kitware.CMake Ninja-build.Ninja LLVM.LLVM ccache.ccache astral-sh.uv
+winget install Python.Python.3.12 Git.Git GitHub.cli Kitware.CMake Ninja-build.Ninja LLVM.LLVM ccache.ccache DimitriVanHeesch.Doxygen Graphviz.Graphviz astral-sh.uv
 uv tool install "clang-format==23.*"
 uv tool install "cmakelang[YAML]==0.6.13"
 ```
-Компілятор — Visual Studio 2022 (workload «Desktop development with C++»).
-Для симлінка `.claude/skills` увімкни Developer Mode у Windows та `git config --global core.symlinks true` (інакше агенти мають читати скіли напряму з `.agents/skills/`).
+Компілятор — Visual Studio 2022 17.10+ / MSVC 19.40+ (workload «Desktop development with C++»). Для `glslc` і `vulkaninfo` встанови [Vulkan SDK](https://vulkan.lunarg.com/).
+Для симлінка `.claude/skills` увімкни Developer Mode у Windows **та** `git config --global core.symlinks true` (інакше агенти мають читати скіли напряму з `.agents/skills/`).
 
 > `uv` — менеджер Python-інструментів, ставить `clang-format==23.*` і `cmakelang[YAML]==0.6.13` в ізольовані середовища.
 > Альтернатива — `pipx install "clang-format==23.*"` та `pipx install "cmakelang[YAML]==0.6.13"`.
@@ -86,19 +87,17 @@ uv tool install "cmakelang[YAML]==0.6.13"
 
 | Хук | Що робить |
 |---|---|
-| `pre-commit` | Перевіряє LFS-вказівники (блокує сирі бінарники поза LFS і файли > 5 МБ), забороняє вихідники (`.blend`, `.psd`, `.kra`, `.spp`), вимагає `snake_case` у папках ресурсів і перевіряє межі `engine/` (без `throw` і приватних заголовків у публічному API). Форматує застейджені C++ і CMake файли (блокує коміт, якщо бракує форматерів або файл частково застейджений) |
+| `pre-commit` | Перевіряє застейджені файли: ліміт розміру ≤ 5 МБ (поза `vendor/`), заборонені вихідники (`.blend`, `.psd`, `.kra`, `.spp`), `snake_case` у папках ресурсів, межі `engine/` (застейджені блоби — без `throw` і приватних/відносних заголовків у публічному API) та ізоляцію комітів `vendor/<lib>/`. Форматує застейджені C++ і CMake файли (блокує коміт, якщо бракує форматерів або файл частково застейджений) |
 | `commit-msg` | Перевіряє формат Conventional Commits (ліміт заголовка 100 символів, бажано до 72) та блокує `Co-Authored-By:` і AI-атрибуцію на всіх комітах включно з merge (див. [GitWorkflow.md](GitWorkflow.md)) |
-| `pre-push`, `post-checkout`, `post-commit`, `post-merge` | Службові хуки Git LFS |
 
-Хуки працюють і з GUI-клієнтів (Xcode, Fork, GitKraken). Код у `vendor/` і шаблони в `tools/advent/templates/`
-не форматуються.
+Хуки працюють і з GUI-клієнтів (Xcode, Fork, GitKraken). Код у `vendor/` не форматується.
 
 Пропустити хуки один раз (лише якщо справді треба): `git commit --no-verify`.
 CI перевіряє те саме, тож пропущене форматування все одно буде видно в PR.
 
 ## 4. Командний рядок `./advent`
 
-Збірка, форматування, генерація коду, документація — однією командою на всіх ОС. Див. [Cli.md](Cli.md).
+Збірка, форматування, перевірки, документація — однією командою на всіх ОС. Див. [Cli.md](Cli.md).
 
 ## 5. Редактори
 
@@ -156,4 +155,4 @@ require("conform").setup({
 Інструкції для ШІ-агентів живуть у `AGENTS.md` (плюс `engine/AGENTS.md`, `tools/AGENTS.md`),
 `CLAUDE.md` і `.claude/settings.json` (вимкнена AI-атрибуція та базові `permissions.deny`). Спільні
 проєктні скіли — у `.agents/skills/` (симлінк `.claude/skills/`), аудовані зовнішні — у
-`.agents/external-skills/`. Рішення — [ADR 0012](decisions/0012-ai-agents-and-skills.md).
+`.agents/external-skills/`. Рішення — [ADR 0011](decisions/0011-ai-agents-and-skills.md).
